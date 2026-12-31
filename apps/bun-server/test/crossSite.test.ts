@@ -29,6 +29,7 @@ const call = async (path: string, method: string, headers: Record<string, string
 test.each([
   ["another site's form", "/api/machine/command/purge", "POST", { origin: "https://evil.example" }],
   ["another site's image tag", "/api/v1/action/start", "GET", { "sec-fetch-site": "cross-site" }],
+  ["a neighbouring host's image tag", "/api/v1/action/start", "GET", { "sec-fetch-site": "same-site" }],
   ["a sandboxed page", "/api/machine/command/start", "POST", { origin: "null" }],
 ])("refuses %s before it reaches the machine", async (_n, path, method, headers) => {
   expect(await call(path, method, headers as any)).toEqual({ status: 403, acted: false });

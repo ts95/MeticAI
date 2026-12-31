@@ -5,7 +5,9 @@
  * Assistant send neither header and are unaffected.
  */
 export function isCrossSite(request: Request): boolean {
-  if (request.headers.get("sec-fetch-site") === "cross-site") return true;
+  // "none" is the user typing the address. "same-site" is another host of the same domain.
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") return true;
   const origin = request.headers.get("origin");
   if (!origin) return false;
   try {

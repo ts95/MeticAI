@@ -42,6 +42,8 @@ it from the branch, but it must be treated as seen.
 | The auto-sync toggles are stored on the server | `packages/core/src/routes/system.ts` |
 | The iPhone app can show a MeticAI server's pages instead of its own bundle, and gets its app ID, Apple team and server address from a private file | `apps/web/capacitor.config.ts`, `src/lib/serverless.ts`, `ios/identity.xcconfig`, `scripts/ios-setup.sh` |
 | Every machine button works in server mode (continue, abort, preheat, tare, home, purge, brightness, sounds), and so do unsaved profiles | `packages/core/src/routes/machineCommands.ts` |
+| Profile pictures can be uploaded in server mode; generating one answers that the AI can't | `packages/core/src/routes/profilesCrud.ts` |
+| Requests from other websites are refused, because the API has no login | `apps/bun-server/src/crossSite.ts` |
 | Shot times from the server are epoch seconds and are read as such | `apps/web/src/lib/shotTime.ts` |
 
 ## Rules
@@ -49,6 +51,8 @@ it from the branch, but it must be treated as seen.
 - **Commit to `main`** and push to `origin`. Upstream's branch names, PRs, version bumps and Copilot
   trailer don't apply. Don't open PRs or issues upstream unless asked.
 - **GitHub Actions stays off:** upstream's workflows publish images and releases.
+- **When saving a profile to the machine, send all of it, stages included.** The profile list leaves the
+  stages out, so read the profile itself first.
 - User-facing strings go through `t()` in all six locales (`apps/web/public/locales/`).
 - The AI has no tools and gets text and images only. Data from the machine or the user is untrusted
   prompt text.
