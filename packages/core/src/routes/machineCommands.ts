@@ -7,8 +7,11 @@
  * with the server (apps/server/api/routes/commands.py + system.py).
  *
  * Routes:
- *   POST /api/machine/command/start         -> GET /api/v1/action/start
- *   POST /api/machine/command/stop          -> GET /api/v1/action/stop
+ *   POST /api/machine/command/{start|stop|continue|preheat|tare} -> GET /api/v1/action/{same}
+ *   POST /api/machine/command/{abort|home-plunger|purge} -> POST /api/v1/action/{reset|home|purge}
+ *   POST /api/machine/command/brightness    -> POST /api/v1/machine/backlight
+ *   POST /api/machine/command/sounds        -> POST /api/v1/settings
+ *   POST /api/machine/run-profile           -> POST /api/v1/profile/load (loads without saving)
  *   POST /api/machine/command/load-profile  -> resolve name -> GET load/{id}
  *   POST /api/machine/preheat               -> GET /api/v1/action/preheat
  *   GET  /api/machine/status/health         -> watcher /status (port 3000)
@@ -43,9 +46,29 @@ async function loadMachineProfiles(platform: Platform): Promise<MachineProfileLi
   return [];
 }
 
-async function actionOk(platform: Platform, path: string): Promise<boolean> {
+/** UI command -> machine action. The methods are those of the app's DirectAdapter. */
+const ACTIONS = new Map<string, { action: string; method: "GET" | "POST" }>([
+  ["start", { action: "start", method: "GET" }],
+  ["stop", { action: "stop", method: "GET" }],
+  ["continue", { action: "continue", method: "GET" }],
+  ["preheat", { action: "preheat", method: "GET" }],
+  ["tare", { action: "tare", method: "GET" }],
+  ["abort", { action: "reset", method: "POST" }],
+  ["home-plunger", { action: "home", method: "POST" }],
+  ["purge", { action: "purge", method: "POST" }],
+]);
+
+function postJson(body: unknown): RequestInit {
+  return {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  };
+}
+
+async function actionOk(platform: Platform, path: string, init?: RequestInit): Promise<boolean> {
   try {
-    const res = await platform.machine.fetch(path);
+    const res = await platform.machine.fetch(path, init);
     return res.ok;
   } catch {
     return false;
@@ -59,15 +82,42 @@ export async function handleMachineCommandRoutes(
   const { pathname } = new URL(req.url);
   const method = req.method;
 
-  // POST /api/machine/command/start
-  if (pathname === "/api/machine/command/start" && method === "POST") {
-    const ok = await actionOk(platform, "/api/v1/action/start");
+  const command = method === "POST" && pathname.match(/^\/api\/machine\/command\/([a-z-]+)$/)?.[1];
+  const action = command ? ACTIONS.get(command) : undefined;
+  if (action) {
+    const ok = await actionOk(
+      platform,
+      `/api/v1/action/${action.action}`,
+      action.method === "POST" ? { method: "POST" } : undefined,
+    );
     return jsonResponse({ success: ok }, ok ? 200 : 502);
   }
 
-  // POST /api/machine/command/stop
-  if (pathname === "/api/machine/command/stop" && method === "POST") {
-    const ok = await actionOk(platform, "/api/v1/action/stop");
+  if (command === "brightness") {
+    const { value } = (await req.json().catch(() => ({}))) as { value?: unknown };
+    if (typeof value !== "number" || !(value >= 0 && value <= 100)) {
+      return jsonResponse({ success: false, detail: "Brightness must be from 0 to 100" }, 400);
+    }
+    const ok = await actionOk(platform, "/api/v1/machine/backlight", postJson({ brightness: value }));
+    return jsonResponse({ success: ok }, ok ? 200 : 502);
+  }
+
+  if (command === "sounds") {
+    const { enabled } = (await req.json().catch(() => ({}))) as { enabled?: unknown };
+    if (typeof enabled !== "boolean") {
+      return jsonResponse({ success: false, detail: "enabled must be true or false" }, 400);
+    }
+    const ok = await actionOk(platform, "/api/v1/settings", postJson({ enable_sounds: enabled }));
+    return jsonResponse({ success: ok }, ok ? 200 : 502);
+  }
+
+  // POST /api/machine/run-profile -> load a profile that isn't saved on the machine
+  if (pathname === "/api/machine/run-profile" && method === "POST") {
+    const profile: unknown = await req.json().catch(() => null);
+    if (!isRecord(profile) || !Array.isArray(profile.stages)) {
+      return jsonResponse({ success: false, detail: "Not a profile" }, 400);
+    }
+    const ok = await actionOk(platform, "/api/v1/profile/load", postJson(profile));
     return jsonResponse({ success: ok }, ok ? 200 : 502);
   }
 

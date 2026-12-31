@@ -37,6 +37,65 @@ describe("machine-commands: actuation", () => {
   });
 });
 
+describe("machine-commands: every button in the app", () => {
+  /** Records what reaches the machine. */
+  const recorder = (status = 200) => {
+    const sent: Array<[string, string, unknown]> = [];
+    const machine = {
+      getBaseUrl: () => "http://machine.test",
+      fetch: async (path: string, init?: RequestInit) => {
+        sent.push([init?.method ?? "GET", path, init?.body ? JSON.parse(String(init.body)) : undefined]);
+        return new Response("{}", { status });
+      },
+    };
+    return { sent, p: makeMockPlatform({ machine }) };
+  };
+
+  test.each([
+    ["start", undefined, "GET", "/api/v1/action/start", undefined],
+    ["stop", undefined, "GET", "/api/v1/action/stop", undefined],
+    ["continue", undefined, "GET", "/api/v1/action/continue", undefined],
+    ["preheat", undefined, "GET", "/api/v1/action/preheat", undefined],
+    ["tare", undefined, "GET", "/api/v1/action/tare", undefined],
+    ["abort", undefined, "POST", "/api/v1/action/reset", undefined],
+    ["home-plunger", undefined, "POST", "/api/v1/action/home", undefined],
+    ["purge", undefined, "POST", "/api/v1/action/purge", undefined],
+    ["brightness", { value: 40 }, "POST", "/api/v1/machine/backlight", { brightness: 40 }],
+    ["sounds", { enabled: false }, "POST", "/api/v1/settings", { enable_sounds: false }],
+  ])("%s", async (command, body, method, path, forwarded) => {
+    const { sent, p } = recorder();
+    const res = await handle(post(`/api/machine/command/${command}`, body), p);
+    expect(await res.json()).toEqual({ success: true });
+    expect(sent).toEqual([[method, path, forwarded]]);
+    expect((await handle(post(`/api/machine/command/${command}`, body), recorder(500).p)).status).toBe(502);
+  });
+
+  test.each([
+    ["command/brightness", { value: 101 }],
+    ["command/brightness", {}],
+    ["command/sounds", { enabled: "no" }],
+    ["run-profile", { name: "no stages" }],
+  ])("%s rejects %j without calling the machine", async (path, body) => {
+    const { sent, p } = recorder();
+    expect((await handle(post(`/api/machine/${path}`, body), p)).status).toBe(400);
+    expect(sent).toEqual([]);
+  });
+
+  test("unknown commands and GET requests never reach the machine", async () => {
+    const { sent, p } = recorder();
+    expect((await handle(post("/api/machine/command/constructor"), p)).status).toBe(404);
+    expect((await handle(get("/api/machine/command/purge"), p)).status).toBe(404);
+    expect(sent).toEqual([]);
+  });
+
+  test("run-profile loads the profile without saving it", async () => {
+    const { sent, p } = recorder();
+    const profile = { name: "Temp", stages: [] };
+    expect((await handle(post("/api/machine/run-profile", profile), p)).status).toBe(200);
+    expect(sent).toEqual([["POST", "/api/v1/profile/load", profile]]);
+  });
+});
+
 describe("machine-commands: load-profile", () => {
   test("resolves the profile name to an id and loads it", async () => {
     const p = makeMockPlatform({

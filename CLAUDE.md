@@ -41,6 +41,7 @@ it from the branch, but it must be treated as seen.
 | Descriptions have hard word limits per section | `profileDescription.ts`, `packages/core/src/ai/profilePromptFull.ts` |
 | The auto-sync toggles are stored on the server | `packages/core/src/routes/system.ts` |
 | The iPhone app can show a MeticAI server's pages instead of its own bundle, and gets its app ID, Apple team and server address from a private file | `apps/web/capacitor.config.ts`, `src/lib/serverless.ts`, `ios/identity.xcconfig`, `scripts/ios-setup.sh` |
+| Every machine button works in server mode (continue, abort, preheat, tare, home, purge, brightness, sounds), and so do unsaved profiles | `packages/core/src/routes/machineCommands.ts` |
 | Shot times from the server are epoch seconds and are read as such | `apps/web/src/lib/shotTime.ts` |
 
 ## Rules
