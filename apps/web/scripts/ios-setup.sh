@@ -43,6 +43,7 @@ fi
 command -v bun >/dev/null || { echo "Bun is missing: brew install oven-sh/bun/bun" >&2; exit 1; }
 command -v node >/dev/null || { echo "Node.js is missing: brew install node" >&2; exit 1; }
 bun install --frozen-lockfile
+sh scripts/patch-capacitor-spm.sh # also a postinstall step, whose failure goes unnoticed
 
 url=$(sed -n 's/^METIC_SERVER_URL = //p' "$conf")
 if [ -n "$url" ]; then

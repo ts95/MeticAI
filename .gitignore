@@ -109,3 +109,6 @@ docs/superpowers/
 # iPhone app: personal app ID, Apple team and server address
 apps/web/ios/local.xcconfig
 apps/web/ios/shell/
+
+# Private notes for Claude Code, one per machine
+CLAUDE.local.md
