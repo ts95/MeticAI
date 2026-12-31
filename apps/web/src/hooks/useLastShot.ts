@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { getServerUrl } from '@/lib/config'
+import { shotTimeMs } from '@/lib/shotTime'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -16,7 +17,7 @@ export interface LastShotData {
   profile_name: string
   date: string
   filename: string
-  timestamp: string
+  timestamp: string | number
   final_weight: number | null
   total_time: number | null
 }
@@ -68,8 +69,8 @@ export function useLastShot(enabled: boolean): UseLastShotResult {
       setLastShot(data)
 
       // Calculate minutes ago
-      if (data.timestamp) {
-        const shotTime = new Date(data.timestamp).getTime()
+      const shotTime = shotTimeMs(data.timestamp)
+      if (shotTime !== null) {
         const diff = Date.now() - shotTime
         setMinutesAgo(Math.max(0, Math.round(diff / 60_000)))
       } else {

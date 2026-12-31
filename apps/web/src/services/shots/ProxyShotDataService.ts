@@ -6,6 +6,7 @@
  * shot data storage, analysis caching, and annotation persistence.
  */
 
+import { shotTimeMs } from '@/lib/shotTime'
 import { getServerUrl } from '@/lib/config'
 import { apiFetch } from '@/services/api'
 import type {
@@ -27,7 +28,7 @@ import type {
 interface BackendShotInfo {
   date: string
   filename: string
-  timestamp: string | null
+  timestamp: string | number | null
   profile_name: string
   final_weight: number | null
   total_time: number | null
@@ -47,7 +48,7 @@ function backendShotToListing(shot: BackendShotInfo, index: number): HistoryList
   return {
     id: `${shot.date}/${shot.filename}`,
     db_key: index,
-    time: shot.timestamp ? new Date(shot.timestamp).getTime() / 1000 : 0,
+    time: (shotTimeMs(shot.timestamp) ?? 0) / 1000,
     file: shot.filename,
     name: shot.profile_name,
     profile: { name: shot.profile_name } as HistoryListingEntry['profile'],
