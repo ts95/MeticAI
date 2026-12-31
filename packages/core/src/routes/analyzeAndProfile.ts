@@ -94,7 +94,7 @@ export async function handleAnalyzeAndProfileRoute(
       return jsonResponse({
         status: "error",
         reply:
-          "AI features are unavailable. Set ANTHROPIC_API_KEY (or GEMINI_API_KEY) on the server.",
+          "AI features are unavailable. The server has no AI provider configured.",
         analysis: "",
       });
     }

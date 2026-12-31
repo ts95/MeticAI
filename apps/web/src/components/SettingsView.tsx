@@ -249,8 +249,8 @@ export function SettingsView({ onBack, onRestartOnboarding, showBlobs, onToggleB
   const localSupported = isLocalLLMSupported()
   // Hosted provider block shows for cloud/both modes (and always when on-device
   // is unsupported); the on-device block shows for local/both modes.
-  // Claude is configured by the server's environment, so there is nothing to edit here.
-  const serverUsesClaude = settings.serverAiProvider === 'anthropic'
+  // Claude is configured on the server, so there is nothing to edit here.
+  const serverUsesClaude = settings.serverAiProvider === 'claude'
   const showHostedAi = !serverUsesClaude && (!localSupported || aiMode === 'hosted' || aiMode === 'both')
   const showLocalAi = localSupported && (aiMode === 'local' || aiMode === 'both')
 
@@ -1332,7 +1332,7 @@ export function SettingsView({ onBack, onRestartOnboarding, showBlobs, onToggleB
                 <div className="space-y-1">
                   <Label className="text-sm font-medium">{t('settings.aiProvider')}</Label>
                   <p className="flex items-center justify-between text-sm">
-                    <span>Claude (Anthropic) · {settings.geminiModel}</span>
+                    <span>Claude · {settings.geminiModel}</span>
                     <span className="text-xs text-success flex items-center gap-1">
                       <CheckCircle size={12} weight="fill" />
                       {t('settings.configured')}

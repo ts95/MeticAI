@@ -29,7 +29,7 @@ import type {
   Logger,
   AIConfig,
 } from "@metic/core/platform";
-import { anthropicAI, DEFAULT_ANTHROPIC_MODEL } from "./anthropic.ts";
+import { claudeCliAI } from "./claudeCli.ts";
 import { openSqliteStorage } from "./sqliteStorage.ts";
 import { migrateJsonToSqlite } from "./sqliteMigration.ts";
 
@@ -423,15 +423,12 @@ export function createNodePlatform(options: NodePlatformOptions = {}): Platform 
   const documentStorage =
     backend === "sqlite" ? buildSqliteStorage(dataDir, logger) : buildJsonStorage(dataDir);
 
+  // Set when the host offers its Claude CLI (see claudeCli.ts); it then replaces Gemini.
+  const claudeSocket = (process.env.CLAUDE_CLI_SOCKET ?? "").trim();
+  const claudeModel = process.env.CLAUDE_MODEL?.trim() || "claude-opus-5-6";
+
   const getAIConfig = (): AIConfig => {
-    const anthropicKey = (process.env.ANTHROPIC_API_KEY ?? "").trim();
-    if (anthropicKey) {
-      return {
-        provider: "anthropic",
-        apiKey: anthropicKey,
-        model: process.env.ANTHROPIC_MODEL?.trim() || DEFAULT_ANTHROPIC_MODEL,
-      };
-    }
+    if (claudeSocket) return { provider: "claude", apiKey: "", model: claudeModel };
     // Env var takes precedence (container/12-factor); settings.json is the
     // fallback so the UI-configured key keeps working without a restart.
     const apiKey = (process.env.GEMINI_API_KEY ?? "").trim();
@@ -479,7 +476,7 @@ export function createNodePlatform(options: NodePlatformOptions = {}): Platform 
         }
       },
     },
-    ai: getAIConfig().provider === "anthropic" ? anthropicAI(getAIConfig) : geminiAI(getAIConfig),
+    ai: claudeSocket ? claudeCliAI(claudeSocket, claudeModel) : geminiAI(getAIConfig),
     scheduler: timerScheduler(logger),
     netScan: {
       // Own non-internal IPv4 addresses, used to derive the /24 to scan.
