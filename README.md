@@ -1,3 +1,10 @@
+> **This is a personal fork of [hessius/MeticAI](https://github.com/hessius/MeticAI).** What differs, server mode only:
+> - AI through a Claude CLI logged in on the host, over a Unix socket (`CLAUDE_CLI_SOCKET`), instead of Gemini
+> - Your grinder and each shot's dial setting, so grind advice comes as a number on your dial
+> - AI descriptions written automatically for profiles that have none, kept, and much shorter
+>
+> No images or releases are published here; for those, use the original.
+
 <div align="center">
 
 <img src="resources/logo.png" alt="Metic Logo" width="200" />
