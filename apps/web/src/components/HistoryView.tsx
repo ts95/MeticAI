@@ -899,6 +899,17 @@ export function ProfileDetailView({ entry, onBack, onRunProfile, onEntryUpdated,
       const serverUrl = await getServerUrl()
       const formData = new FormData()
       formData.append('file', blob, 'profile-image.png')
+      if (!isServerless()) {
+        // The server can't resize; the machine needs a small copy.
+        const { compressImageForMachine } = await import('@/services/interceptor/browserNativeRoutes')
+        const objectUrl = URL.createObjectURL(blob)
+        try {
+          const thumbnail = await (await fetch(await compressImageForMachine(objectUrl, 300))).blob()
+          formData.append('thumbnail', thumbnail, 'thumbnail.jpg')
+        } finally {
+          URL.revokeObjectURL(objectUrl)
+        }
+      }
       
       const response = await fetch(
         `${serverUrl}/api/profile/${encodeURIComponent(entry.profile_name)}/image`,
@@ -978,6 +989,10 @@ export function ProfileDetailView({ entry, onBack, onRunProfile, onEntryUpdated,
           { method: 'POST' }
         )
 
+        if (response.status === 501) {
+          throw new Error(t('history.imageGenerationUnsupported'))
+        }
+
         if (response.status === 402) {
           setGenerateError(t('history.paidKeyRequired'))
           setShowBatchPicker(false)
@@ -1010,6 +1025,10 @@ export function ProfileDetailView({ entry, onBack, onRunProfile, onEntryUpdated,
           { method: 'POST' }
         )
         
+        if (response.status === 501) {
+          throw new Error(t('history.imageGenerationUnsupported'))
+        }
+
         if (response.status === 402) {
           setGenerateError(t('history.paidKeyRequired'))
           return

@@ -206,6 +206,7 @@
     "generating": "Wird generiert...",
     "generationFailed": "Generierung fehlgeschlagen",
     "imageApplied": "Bild erfolgreich angewendet",
+    "imageGenerationUnsupported": "Die hier verwendete KI kann keine Bilder erstellen. Lade stattdessen eines hoch.",
     "imageGenerationFailed": "Bilderzeugung fehlgeschlagen",
     "imageStyles": {
       "abstract": "Abstrakt",

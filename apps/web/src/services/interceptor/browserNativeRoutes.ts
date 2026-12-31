@@ -143,7 +143,7 @@ function imageErrorStatus(err: unknown, defaultStatus = 500): number {
 }
 
 /** Compress an image data URI to a JPEG thumbnail no larger than maxSize px. */
-async function compressImageForMachine(dataUri: string, maxSize: number): Promise<string> {
+export async function compressImageForMachine(dataUri: string, maxSize: number): Promise<string> {
   const img = new Image();
   await new Promise<void>((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error("Image load timeout")), 3000);

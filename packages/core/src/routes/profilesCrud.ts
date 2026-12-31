@@ -25,6 +25,8 @@
  *   GET    /api/machine/profile/{id}/json
  *   GET    /api/profile/{name}/target-curves
  *   GET    /api/profile/{name}/image-proxy
+ *   POST   /api/profile/{name}/image           (form: file, thumbnail)
+ *   POST   /api/profile/{name}/generate-image  -> 501: no server AI provider makes pictures
  *   PUT    /api/profile/{name}/edit
  *   GET    /api/profile/{name}
  *   GET    /api/profiles/sync/status
@@ -32,6 +34,7 @@
  *   POST   /api/profiles/auto-sync
  */
 
+import { toBase64 } from "./analyzeAndProfile";
 import { describeMissingProfiles, storedDescription } from "./profileDescription";
 import type { Platform } from "../platform";
 import { jsonResponse } from "../http";
@@ -652,6 +655,60 @@ export async function handleProfilesCrudRoutes(
     } catch {
       return placeholderImageResponse();
     }
+  }
+
+  // POST /api/profile/{name}/image -> keep the picture here at full size and give the machine the
+  // thumbnail, which the browser makes because the core can't resize images.
+  const imageUploadMatch = pathname.match(/^\/api\/profile\/([^/]+)\/image$/);
+  if (imageUploadMatch && method === "POST") {
+    const fail = (message: string, status: number) => jsonResponse({ detail: message, message }, status);
+    try {
+      const name = decodeURIComponent(imageUploadMatch[1]!);
+      const form = await req.formData();
+      const file = form.get("file");
+      const thumbnail = form.get("thumbnail") ?? file;
+      // Not instanceof: hosts differ in which Blob class form data yields.
+      const isImage = (f: unknown): f is Blob =>
+        typeof f === "object" && f !== null && "arrayBuffer" in f &&
+        /^image\/(jpeg|png|webp|gif)$/.test((f as Blob).type);
+      if (!isImage(file) || !isImage(thumbnail)) return fail("File must be a JPEG, PNG, WebP or GIF image", 400);
+      if (file.size > 15_000_000 || thumbnail.size > 300_000) return fail("The image is too large", 413);
+
+      const listed = await findProfileByName(platform, name);
+      if (!listed) return fail(`Profile '${name}' not found on machine`, 404);
+      // The list leaves out the stages; saving that entry would wipe the profile.
+      const full = await platform.machine.fetch(`/api/v1/profile/get/${listed.id}`);
+      const profile = full.ok ? normalizeProfileIdent(await full.json()) : null;
+      if (!profile || !Array.isArray((profile as Record<string, unknown>).stages)) {
+        return fail("Could not read the profile from the machine", 502);
+      }
+      const data = toBase64(new Uint8Array(await thumbnail.arrayBuffer()));
+      const updated = stripProfileMetadata(profile as unknown as Record<string, unknown>);
+      updated.display = {
+        ...(isRecord(updated.display) ? updated.display : {}),
+        image: `data:${thumbnail.type};base64,${data}`,
+      };
+      const saved = await machineOk(platform, "/api/v1/profile/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updated),
+      });
+      if (!saved) return fail("Failed to save the picture to the machine", 502);
+      await platform.storage.images.write(`image-proxy:${name}`, new Uint8Array(await file.arrayBuffer()));
+      return jsonResponse({
+        status: "success",
+        message: `Image uploaded for profile '${name}'`,
+        profile_id: listed.id,
+        image_size: file.size,
+      });
+    } catch {
+      return fail("Failed to upload the picture", 500);
+    }
+  }
+
+  // POST /api/profile/{name}/generate-image (the native app handles this itself)
+  if (/^\/api\/profile\/[^/]+\/generate-image$/.test(pathname) && method === "POST") {
+    return jsonResponse({ detail: "This AI provider can't create pictures. Upload one instead." }, 501);
   }
 
   // GET /api/profile/{name}/target-curves

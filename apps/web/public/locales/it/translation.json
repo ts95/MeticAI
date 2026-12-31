@@ -206,6 +206,7 @@
     "generating": "Generazione in corso...",
     "generationFailed": "Generazione fallita",
     "imageApplied": "Immagine applicata con successo",
+    "imageGenerationUnsupported": "L'IA usata qui non può creare immagini. Caricane una.",
     "imageGenerationFailed": "Generazione immagine fallita",
     "imageStyles": {
       "abstract": "Astratto",

@@ -199,6 +199,7 @@
     "selectImageFile": "Please select an image file",
     "paidKeyRequired": "Image generation requires a paid Gemini API key. Please configure GEMINI_API_KEY.",
     "generationFailed": "Generation failed",
+    "imageGenerationUnsupported": "The AI used here can't create pictures. Upload one instead.",
     "imageGenerationFailed": "Failed to generate image",
     "noImageData": "No image data received from server",
     "applyImageFailed": "Failed to apply image",

@@ -11,6 +11,7 @@
  * the Platform implementation injected (node vs browser).
  */
 
+import { isCrossSite } from "./crossSite.ts";
 import type { Server, ServerWebSocket } from "bun";
 import { handle } from "@metic/core";
 import type { Platform } from "@metic/core/platform";
@@ -49,6 +50,10 @@ export function createServer(options: CreateServerOptions = {}): Server<WsData> 
     async fetch(request: Request, srv: Server<WsData>): Promise<Response | undefined> {
       const url = new URL(request.url);
       const { pathname } = url;
+
+      if (pathname.startsWith("/api/") && isCrossSite(request)) {
+        return new Response("Cross-site request refused", { status: 403 });
+      }
 
       if (pathname === LIVE_WS_PATH) {
         const client: TelemetryClient = {

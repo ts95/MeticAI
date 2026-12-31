@@ -206,6 +206,7 @@
     "generating": "Generando...",
     "generationFailed": "Error en la generación",
     "imageApplied": "Imagen aplicada correctamente",
+    "imageGenerationUnsupported": "La IA que se usa aquí no puede crear imágenes. Sube una.",
     "imageGenerationFailed": "Error al generar la imagen",
     "imageStyles": {
       "abstract": "Abstracto",

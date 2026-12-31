@@ -199,6 +199,7 @@
     "selectImageFile": "Välj en bildfil",
     "paidKeyRequired": "Bildgenerering kräver en betald Gemini API-nyckel. Konfigurera GEMINI_API_KEY.",
     "generationFailed": "Generering misslyckades",
+    "imageGenerationUnsupported": "AI:n som används här kan inte skapa bilder. Ladda upp en i stället.",
     "imageGenerationFailed": "Misslyckades att generera bild",
     "noImageData": "Ingen bilddata mottagen från servern",
     "applyImageFailed": "Misslyckades att använda bild",
