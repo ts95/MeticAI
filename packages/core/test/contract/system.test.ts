@@ -76,6 +76,18 @@ describe("system: POST /api/settings", () => {
     expect(body.geminiApiKey).not.toBe("super-secret");
   });
 
+  test("auto-sync toggles are absent until set, then round-trip on and off", async () => {
+    const p = makeMockPlatform();
+    const read = async () => (await handle(get("/api/settings"), p)).json();
+    expect(await read()).not.toHaveProperty("autoSync");
+    // The UI posts one toggle at a time; each must keep the other.
+    await handle(post("/api/settings", { autoSync: true }), p);
+    await handle(post("/api/settings", { autoSyncAiDescription: true }), p);
+    expect(await read()).toMatchObject({ autoSync: true, autoSyncAiDescription: true });
+    await handle(post("/api/settings", { autoSync: false }), p);
+    expect(await read()).toMatchObject({ autoSync: false, autoSyncAiDescription: true });
+  });
+
   test("rejects a malformed JSON body", async () => {
     const p = makeMockPlatform();
     const res = await handle(post("/api/settings", "not json{"), p);
