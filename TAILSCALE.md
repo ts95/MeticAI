@@ -76,6 +76,16 @@ Your Metic will now be available at:
 https://metic.<your-tailnet-name>.ts.net
 ```
 
+Plain `http://` requests over Tailscale, including the short `http://<name>/`, are redirected to that address. The redirect needs Tailscale 1.92 or later in the sidecar (`docker compose -f docker-compose.yml -f docker-compose.tailscale.yml pull tailscale`).
+
+If Tailscale runs on the host instead of in the sidecar, load the same configuration there, with your own name filled in:
+
+```bash
+sed 's/${TS_CERT_DOMAIN}/<name>.<your-tailnet-name>.ts.net/g' tailscale-serve.json | sudo tailscale serve set-raw
+```
+
+This replaces that host's whole serve configuration, so check `tailscale serve status` first.
+
 You can find the exact URL in the [Tailscale Admin Console → Machines](https://login.tailscale.com/admin/machines).
 
 ## Accessing Metic Remotely

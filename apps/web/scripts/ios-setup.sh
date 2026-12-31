@@ -7,30 +7,36 @@
 #   server-url  your MeticAI server. The app then shows the server's pages, so it has everything
 #               the web app has, and web changes need no new build. Use an address the phone can
 #               reach: plain http works only for a one-word host name, .local, or an IP address.
+#               Over Tailscale, use https://<name>.<tailnet>.ts.net (see TAILSCALE.md).
 #               Leave it out for upstream's stand-alone app, which talks to the machine directly.
 #
-# Run it again without arguments after pulling changes. Exit 0 ready, 1 failed, 2 called wrong.
+# Run it again without arguments after pulling changes. NO_OPEN=1 leaves Xcode closed. Exit 0 ready, 1 failed, 2 called wrong.
 set -eu
+self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$0")/.."
 conf=ios/local.xcconfig
-case "${1:-}" in -h|--help) sed -n '2,13p' "$0" | cut -c3-; exit 0 ;; esac
+case "${1:-}" in -h|--help) sed -n '2,13p' "$self" | cut -c3-; exit 0 ;; esac
 
 if [ $# -gt 0 ]; then
     echo "$1" | grep -Eq '^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)+$' || { echo "not an app ID: $1" >&2; exit 2; }
     url=${2:-}
     [ -z "$url" ] || echo "$url" | grep -Eq '^https?://[A-Za-z0-9.:-]+/?$' || { echo "not a server URL: $url" >&2; exit 2; }
+    case "$url" in http://*.ts.net|http://*.ts.net[:/]*) echo "iOS blocks http for this address, use https: $url" >&2; exit 2 ;; esac
     {
         echo "// Personal, ignored by git. Written by scripts/ios-setup.sh."
         echo "METIC_APP_ID = $1"
         [ -z "$url" ] || echo "METIC_SERVER_URL = ${url%/}"
     } > "$conf"
 elif [ ! -f "$conf" ]; then
-    sed -n '2,13p' "$0" | cut -c3- >&2; exit 2
+    sed -n '2,13p' "$self" | cut -c3- >&2; exit 2
 fi
 
 # The Apple team goes in the private file too: choosing it in Xcode would write it into the project.
 if [ "$(uname)" = Darwin ] && ! grep -q '^DEVELOPMENT_TEAM' "$conf"; then
-    team=$(security find-certificate -c "Apple Development" -p 2>/dev/null |
+    # Only a valid identity: expired certificates, perhaps of another team, stay in the keychain.
+    id=$(security find-identity -v -p codesigning | sed -nE 's/.* ([0-9A-F]{40}) "Apple Development.*/\1/p' | head -1)
+    team=$(security find-certificate -a -c "Apple Development" -Z -p 2>/dev/null |
+        awk -v id="$id" '/^SHA-1 hash:/ { hit = ($NF == id) } hit' |
         openssl x509 -noout -subject 2>/dev/null | sed -nE 's/.*OU ?= ?([A-Z0-9]{10}).*/\1/p')
     if [ -z "$team" ]; then
         echo "No Apple Development certificate yet. In Xcode: Settings > Accounts, add your Apple" >&2
@@ -61,5 +67,6 @@ else
 fi
 npx cap sync ios
 [ "$(uname)" = Darwin ] || { echo "synced; open the project on a Mac"; exit 0; }
+[ -z "${NO_OPEN:-}" ] || { echo "Ready to build with xcodebuild, scheme Metic."; exit 0; }
 open ios/App/App.xcodeproj
 echo "Ready. In Xcode: scheme Metic, your iPhone, then Run."
