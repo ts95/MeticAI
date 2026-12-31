@@ -341,6 +341,12 @@ function App() {
   }, [])
 
   // Global auto-sync polling: every 5 minutes when enabled
+  const [autoSyncPrefs, setAutoSyncPrefs] = useState(() => `${getAutoSync()} ${getAutoSyncAiDescription()}`)
+  useEffect(() => {
+    const handler = () => setAutoSyncPrefs(`${getAutoSync()} ${getAutoSyncAiDescription()}`)
+    window.addEventListener(AI_PREFS_CHANGED_EVENT, handler)
+    return () => window.removeEventListener(AI_PREFS_CHANGED_EVENT, handler)
+  }, [])
   const autoSyncIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   useEffect(() => {
     if (autoSyncIntervalRef.current) {
@@ -350,7 +356,6 @@ function App() {
 
     if (!hasFeature('cloudSync')) return
 
-    // Re-read prefs on every AI_PREFS_CHANGED_EVENT via aiEnabled dep
     const autoSyncEnabled = getAutoSync()
     if (!autoSyncEnabled) return
 
@@ -387,7 +392,7 @@ function App() {
         clearInterval(autoSyncIntervalRef.current)
       }
     }
-  }, [aiEnabled, t]) // aiEnabled changes on AI_PREFS_CHANGED_EVENT, retriggering this
+  }, [autoSyncPrefs, t]) // changes when either toggle does, so switching on takes effect at once
 
   // Shot detection toast + sound on brewing start/stop
   useEffect(() => {
@@ -1178,7 +1183,7 @@ function App() {
       }
 
       // Generate description if we didn't have one cached
-      let updatedReply = reply
+      let updatedReply = jsonData.description || reply
       if (!updatedReply && profileJson) {
         const { buildStaticProfileDescription } = await import('@/lib/staticProfileDescription')
         updatedReply = buildStaticProfileDescription(profileJson)

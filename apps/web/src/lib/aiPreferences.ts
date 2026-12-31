@@ -79,15 +79,15 @@ export function setAutoSyncAiDescription(value: boolean): void {
  */
 export function syncAutoSyncFromServer(settings: { autoSync?: boolean; autoSyncAiDescription?: boolean }): void {
   try {
+    const before = `${getAutoSync()} ${getAutoSyncAiDescription()}`
     if (typeof settings.autoSync === 'boolean') {
-      const prev = getAutoSync()
       localStorage.setItem(AUTO_SYNC_STORAGE_KEY, String(settings.autoSync))
-      if (prev !== settings.autoSync) {
-        window.dispatchEvent(new CustomEvent(AI_PREFS_CHANGED_EVENT, { detail: { autoSync: settings.autoSync } }))
-      }
     }
     if (typeof settings.autoSyncAiDescription === 'boolean') {
       localStorage.setItem(AUTO_SYNC_AI_DESC_STORAGE_KEY, String(settings.autoSyncAiDescription))
+    }
+    if (before !== `${getAutoSync()} ${getAutoSyncAiDescription()}`) {
+      window.dispatchEvent(new CustomEvent(AI_PREFS_CHANGED_EVENT, { detail: { autoSync: getAutoSync() } }))
     }
   } catch {
     // no-op

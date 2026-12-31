@@ -32,6 +32,7 @@
  *   POST   /api/profiles/auto-sync
  */
 
+import { describeMissingProfiles, storedDescription } from "./profileDescription";
 import type { Platform } from "../platform";
 import { jsonResponse } from "../http";
 import { detectDecentFormat, convertDecentToMeticulous } from "../logic/decentConverter";
@@ -518,7 +519,13 @@ export async function handleProfilesCrudRoutes(
     try {
       const r = await platform.machine.fetch(`/api/v1/profile/get/${profileJsonMatch[1]}`);
       if (!r.ok) return jsonResponse({});
-      return jsonResponse({ profile: await r.json() });
+      const profile = (await r.json()) as { id?: unknown; name?: unknown } | null;
+      const description = await storedDescription(
+        platform,
+        String(profile?.name ?? ""),
+        String(profile?.id ?? ""),
+      );
+      return jsonResponse({ profile, ...(description ? { description } : {}) });
     } catch {
       return jsonResponse({});
     }
@@ -832,17 +839,25 @@ export async function handleProfilesCrudRoutes(
 
   // POST /api/profiles/auto-sync
   // Profiles live on the machine and the SPA reads them directly, so there is
-  // no separate library to import into: auto-sync is a no-op success. Prevents
-  // a core notFound leak when the (opt-in, default-off) auto-sync preference is
-  // enabled in proxy mode.
+  // nothing to import. With `ai_description` it writes AI descriptions for the
+  // profiles that have none, reported as updated.
   if (pathname === "/api/profiles/auto-sync" && method === "POST") {
+    const body = (await req.json().catch(() => ({}))) as { ai_description?: unknown };
+    let updated: string[] = [];
+    if (body.ai_description === true) {
+      try {
+        updated = await describeMissingProfiles(platform);
+      } catch (err) {
+        platform.logger.error("auto descriptions failed", String(err)); // e.g. machine off
+      }
+    }
     return jsonResponse({
       status: "success",
       imported: [],
-      updated: [],
+      updated,
       orphaned: [],
       imported_count: 0,
-      updated_count: 0,
+      updated_count: updated.length,
     });
   }
 

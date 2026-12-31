@@ -78,6 +78,104 @@ async function resolveProfile(
   return null;
 }
 
+/**
+ * Write a description (and tags) for a profile with AI and store both under its name.
+ * Returns null when the reply is unusable; AI errors are thrown.
+ */
+async function generateAiDescription(
+  platform: Platform,
+  profileJson: Record<string, unknown>,
+  profileName: string,
+): Promise<string | null> {
+  const resolvedName =
+    String(profileJson.name ?? "") || profileName || "Unknown Profile";
+  const prompt = `You are a specialty coffee expert. Analyze this espresso machine profile JSON and write a detailed description.\n\nProfile name: ${resolvedName}\nProfile JSON:\n${JSON.stringify(profileJson, null, 2)}\n\nWrite the description in this exact format:\nProfile Created: [name]\nDescription: [1-2 sentence overview]\nPreparation: [brewing guidance]\nWhy This Works: [technical explanation]\nSpecial Notes: [any notable aspects]\n\nUse concrete numeric values with units (for example 9 bar, 2.0 ml/s, 30 s). Never output raw variable placeholders such as $name$ and never mention internal stage keys.${AI_TAGS_PROMPT}`;
+  const response = await platform.ai.generateText({
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+  });
+  const rawText = response.text?.trim();
+  if (rawText && !rawText.includes("generated without AI")) {
+    const aiTags = parseAiTags(rawText);
+    const profileVars = (Array.isArray(profileJson.variables)
+      ? profileJson.variables
+      : []) as ProfileVariable[];
+    const description = resolveDescriptionPlaceholders(
+      stripTagsLine(rawText),
+      profileVars,
+    );
+    await platform.storage.descriptions.write(profileName, description);
+    if (aiTags.length) {
+      await platform.storage.aiTags.write(profileName, aiTags);
+    }
+    return description;
+  }
+  return null;
+}
+
+/** Static summaries carry this phrase; they count as "no description yet". */
+const STATIC_MARKER = "generated without AI";
+const RETRY_MS = 60 * 60 * 1000;
+const running = new WeakMap<Platform, Promise<string[]>>();
+const failedAt = new WeakMap<Platform, Map<string, number>>();
+
+/**
+ * Write AI descriptions for the machine's profiles that have none, one at a time. Every open
+ * browser polls this, so concurrent calls share one run. The first failure ends the run (a
+ * reached usage limit fails them all) and that profile is left alone for an hour.
+ * Returns the names of the profiles described.
+ */
+export function describeMissingProfiles(platform: Platform): Promise<string[]> {
+  const current = running.get(platform);
+  if (current) return current;
+  const run = describeMissing(platform).finally(() => running.delete(platform));
+  running.set(platform, run);
+  return run;
+}
+
+async function describeMissing(platform: Platform): Promise<string[]> {
+  const done: string[] = [];
+  if (!platform.ai.isConfigured()) return done;
+  const failed = failedAt.get(platform) ?? new Map<string, number>();
+  failedAt.set(platform, failed);
+  const listResp = await platform.machine.fetch("/api/v1/profile/list");
+  if (!listResp.ok) return done;
+  const list: unknown = await listResp.json();
+  for (const item of Array.isArray(list) ? list : []) {
+    const entry = isRecord(item) && isRecord(item.profile) ? item.profile : item;
+    if (!isRecord(entry) || !entry.id || !entry.name) continue;
+    const name = String(entry.name);
+    const stored = await storedDescription(platform, name, String(entry.id));
+    if (stored && !stored.includes(STATIC_MARKER)) continue;
+    if (platform.clock() - (failed.get(name) ?? -Infinity) < RETRY_MS) continue;
+    try {
+      const profile = await resolveProfile(platform, String(entry.id));
+      if (!profile || !(await generateAiDescription(platform, profile, name))) {
+        throw new Error("no usable description");
+      }
+      failed.delete(name);
+      done.push(name);
+    } catch (err) {
+      failed.set(name, platform.clock());
+      platform.logger.error(`auto description failed for ${name}`, String(err));
+      break;
+    }
+  }
+  return done;
+}
+
+/** A profile's stored description: by name, or by id as profile generation stores it. */
+export async function storedDescription(
+  platform: Platform,
+  name: string,
+  id: string,
+): Promise<string | null> {
+  return (
+    (name ? await platform.storage.descriptions.read(name) : null) ||
+    (id ? await platform.storage.descriptions.read(id) : null) ||
+    null
+  );
+}
+
 export async function handleRegenerateDescriptionRoute(
   req: Request,
   platform: Platform,
@@ -96,28 +194,8 @@ export async function handleRegenerateDescriptionRoute(
 
     if (platform.ai.isConfigured()) {
       try {
-        const resolvedName =
-          String(profileJson.name ?? "") || profileName || "Unknown Profile";
-        const prompt = `You are a specialty coffee expert. Analyze this espresso machine profile JSON and write a detailed description.\n\nProfile name: ${resolvedName}\nProfile JSON:\n${JSON.stringify(profileJson, null, 2)}\n\nWrite the description in this exact format:\nProfile Created: [name]\nDescription: [1-2 sentence overview]\nPreparation: [brewing guidance]\nWhy This Works: [technical explanation]\nSpecial Notes: [any notable aspects]\n\nUse concrete numeric values with units (for example 9 bar, 2.0 ml/s, 30 s). Never output raw variable placeholders such as $name$ and never mention internal stage keys.${AI_TAGS_PROMPT}`;
-        const response = await platform.ai.generateText({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-        });
-        const rawText = response.text?.trim();
-        if (rawText && !rawText.includes("generated without AI")) {
-          const aiTags = parseAiTags(rawText);
-          const profileVars = (Array.isArray(profileJson.variables)
-            ? profileJson.variables
-            : []) as ProfileVariable[];
-          const description = resolveDescriptionPlaceholders(
-            stripTagsLine(rawText),
-            profileVars,
-          );
-          await platform.storage.descriptions.write(profileName, description);
-          if (aiTags.length) {
-            await platform.storage.aiTags.write(profileName, aiTags);
-          }
-          return jsonResponse({ status: "success", description });
-        }
+        const description = await generateAiDescription(platform, profileJson, profileName);
+        if (description) return jsonResponse({ status: "success", description });
       } catch {
         // AI failure -> fall back to the static description below.
       }
