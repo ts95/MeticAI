@@ -94,8 +94,6 @@ plugins, run it again without arguments. Web changes only need the server redepl
   which is public. It belongs in `ios/local.xcconfig` (git-ignored), where the script puts it.
 - A free Apple Account signs for 7 days; then Run again. The first run needs Developer Mode on the
   phone, and the developer trusted under Settings > General > VPN & Device Management.
-- It builds with `xcodebuild` and installs on a phone. Remove this line once it has been opened there and
-  shown to work.
 
 ## Merging an upstream release
 
