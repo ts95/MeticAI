@@ -1,0 +1,5 @@
+// Who signs the app. Upstream's app ID belongs to its author's Apple account, so your own goes in
+// local.xcconfig (written by scripts/ios-setup.sh, ignored by git).
+METIC_APP_ID = com.metic.app
+DEVELOPMENT_TEAM =
+#include? "local.xcconfig"

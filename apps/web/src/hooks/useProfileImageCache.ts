@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { getServerUrl } from '@/lib/config'
-import { isDirectMode, isNativePlatform } from '@/lib/machineMode'
+import { isServerless } from '@/lib/serverless'
 import { getProfileImageValue, resolveDisplayImage } from '@/hooks/useProfileImageSrc'
 
 interface CacheEntry {
@@ -154,7 +154,7 @@ export function useProfileImageCache() {
               // This prevents the case where profiles exist but image field hasn't been populated yet
               if (data.profile) {
                 let imageUrl: string
-                if (isDirectMode() || isNativePlatform()) {
+                if (isServerless()) {
                   // Direct/Capacitor: use actual image URL (fetch interceptor doesn't handle <img src>)
                   const resolved = resolveDisplayImage(getProfileImageValue(data.profile))
                   if (!resolved) return

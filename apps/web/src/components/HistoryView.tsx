@@ -47,7 +47,8 @@ import { FindSimilarOverlay } from '@/components/FindSimilarOverlay'
 import { ImagePickerGrid, type BatchImage } from '@/components/ImagePickerGrid'
 import { getServerUrl } from '@/lib/config'
 import { invalidateCatalogueCache } from '@/lib/catalogueCache'
-import { isDirectMode, isNativePlatform } from '@/lib/machineMode'
+import { isNativePlatform } from '@/lib/machineMode'
+import { isServerless } from '@/lib/serverless'
 import { hasFeature } from '@/lib/featureFlags'
 import { useUnsavedChangesGuard } from '@/lib/unsavedChanges'
 import { getProfileImageValue, resolveDisplayImage } from '@/hooks/useProfileImageSrc'
@@ -872,7 +873,7 @@ export function ProfileDetailView({ entry, onBack, onRunProfile, onEntryUpdated,
           const data = await response.json()
           const displayImage = getProfileImageValue(data.profile)
           if (displayImage) {
-            if (isDirectMode() || isNativePlatform()) {
+            if (isServerless()) {
               // Direct/Capacitor: use actual image URL (fetch interceptor doesn't handle <img src>)
               const resolved = resolveDisplayImage(displayImage)
               if (resolved) setProfileImage(resolved)
@@ -1097,7 +1098,7 @@ export function ProfileDetailView({ entry, onBack, onRunProfile, onEntryUpdated,
       // Invalidate the image cache so the catalogue will re-fetch
       invalidateImageCache(entry.profile_name)
       // On native/direct: use the data URI directly (proxy may not serve it back)
-      if (isDirectMode() || isNativePlatform()) {
+      if (isServerless()) {
         setProfileImage(imageToSave)
       } else {
         setProfileImage(`${serverUrl}/api/profile/${encodeURIComponent(entry.profile_name)}/image-proxy?t=${newCacheBuster}`)

@@ -56,6 +56,7 @@ import {
 } from '@phosphor-icons/react'
 import { getServerUrl } from '@/lib/config'
 import { isDirectMode, isDemoMode, isNativePlatform, getDefaultMachineUrl } from '@/lib/machineMode'
+import { isServerless } from '@/lib/serverless'
 import { getDiagnosticsReport, clearDiagnostics, isDiagnosticsEnabled, setDiagnosticsEnabled } from '@/lib/diagnostics'
 import { STORAGE_KEYS } from '@/lib/constants'
 import {
@@ -1164,7 +1165,7 @@ export function SettingsView({ onBack, onRestartOnboarding, showBlobs, onToggleB
         ) : (
           <div className="space-y-4">
             {/* Meticulous machine URL */}
-            {(!isLocalMode() || isDirectMode() || isNativePlatform() || isDemoMode()) && (
+            {(!isLocalMode() || isServerless() || isDemoMode()) && (
             <div className="space-y-2">
               <Label htmlFor="meticulousIp" className="text-sm font-medium">
                 {t('settings.meticulousIp')}

@@ -19,6 +19,7 @@
 import { CapgoLLM } from '@capgo/capacitor-llm'
 import { Filesystem, Directory } from '@capacitor/filesystem'
 import { isNativePlatform } from '@/lib/machineMode'
+import { isPageFromServer } from '@/lib/pageOrigin'
 import { STORAGE_KEYS } from '@/lib/constants'
 import { AIServiceError } from '../aiErrors'
 
@@ -56,11 +57,11 @@ function getCapacitorPlatform(): string {
 }
 
 function isIOS(): boolean {
-  return isNativePlatform() && getCapacitorPlatform() === 'ios'
+  return isNativePlatform() && !isPageFromServer() && getCapacitorPlatform() === 'ios'
 }
 
 function isAndroid(): boolean {
-  return isNativePlatform() && getCapacitorPlatform() === 'android'
+  return isNativePlatform() && !isPageFromServer() && getCapacitorPlatform() === 'android'
 }
 
 /** Apple Intelligence is iOS-only. */

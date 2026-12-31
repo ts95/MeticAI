@@ -32,7 +32,7 @@ import { useProfileImageCache } from '@/hooks/useProfileImageCache'
 import { useFavourites } from '@/hooks/useFavourites'
 import { resolveScroller } from '@/lib/scrollAnchor'
 import { getProfileImageValue, resolveDisplayImage } from '@/hooks/useProfileImageSrc'
-import { isDirectMode, isNativePlatform } from '@/lib/machineMode'
+import { isServerless } from '@/lib/serverless'
 import { hasFeature } from '@/lib/featureFlags'
 import { useResolvedMachineUrl } from '@/services/machine/useResolvedMachineUrl'
 import { ProfileImage } from '@/components/ProfileImage'
@@ -88,7 +88,7 @@ interface ProfileCatalogueViewProps {
 
 export function ProfileCatalogueView({ onBack, onViewProfile }: ProfileCatalogueViewProps) {
   const { t } = useTranslation()
-  const directImageMode = isDirectMode() || isNativePlatform()
+  const directImageMode = isServerless()
   const resolvedMachineUrl = useResolvedMachineUrl(directImageMode)
 
   // Read static description cache (populated by main.tsx in direct mode)

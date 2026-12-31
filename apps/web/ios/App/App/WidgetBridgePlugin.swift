@@ -16,7 +16,8 @@ public class WidgetBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "reloadWidgets", returnType: CAPPluginReturnPromise),
     ]
 
-    private static let appGroup = "group.com.metic.app"
+    private static let appGroup =
+        Bundle.main.object(forInfoDictionaryKey: "MeticAppGroup") as? String ?? "group.com.metic.app"
     private static let schemaVersion = 1
 
     private var defaults: UserDefaults? { UserDefaults(suiteName: Self.appGroup) }

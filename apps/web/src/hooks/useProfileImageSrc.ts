@@ -7,7 +7,8 @@
  */
 
 import { useState, useEffect } from 'react'
-import { isDirectMode, isNativePlatform, getDefaultMachineUrl } from '@/lib/machineMode'
+import { getDefaultMachineUrl } from '@/lib/machineMode'
+import { isServerless } from '@/lib/serverless'
 import { getServerUrl } from '@/lib/config'
 import { resolveMachineUrl } from '@/services/machine/machineUrl'
 
@@ -98,7 +99,7 @@ export function useProfileImageSrc(profileName: string | null | undefined): stri
         return null
       }
 
-      if (isDirectMode() || isNativePlatform()) {
+      if (isServerless()) {
         try {
           const res = await fetch(`/api/profile/${encodeURIComponent(profileName)}`)
           if (!res.ok) return null

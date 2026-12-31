@@ -1,5 +1,6 @@
 import { STORAGE_KEYS } from '@/lib/constants'
 import { getDefaultMachineUrl } from '@/lib/machineMode'
+import { isServerHostedNative } from '@/lib/serverless'
 import { capacitorStorage } from '@/services/storage/CapacitorStorage'
 
 export const MACHINE_URL_CHANGED = 'machine-url-changed'
@@ -23,7 +24,29 @@ export async function getStoredMachineUrl(): Promise<string | null> {
   return capacitorStorage.get(STORAGE_KEYS.MACHINE_URL)
 }
 
+/**
+ * The machine's own address, as the server knows it. Widgets and Live Activities talk to the
+ * machine directly, so in a server-hosted native app they work only on the machine's network.
+ */
+async function machineUrlFromServer(): Promise<string | null> {
+  try {
+    const response = await fetch('/api/settings')
+    const { meticulousIp } = (await response.json()) as { meticulousIp?: string }
+    if (!meticulousIp) return null
+    const url = `http://${meticulousIp}:8080`
+    const { resolveReachableMachineUrl } = await import('@/services/machine/discovery')
+    return (await resolveReachableMachineUrl(url)) ?? url
+  } catch {
+    return null
+  }
+}
+
 export async function resolveMachineUrl(): Promise<string> {
+  if (isServerHostedNative()) {
+    const url = await machineUrlFromServer()
+    if (url) return url
+  }
+
   const envUrl = import.meta.env.VITE_DEFAULT_MACHINE_URL
   if (envUrl) return envUrl
 

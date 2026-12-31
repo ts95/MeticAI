@@ -14,7 +14,8 @@ import UniformTypeIdentifiers
 /// (`CapacitorShareTarget.appGroupId`), `ShareExtension.entitlements`, and the
 /// app's `CFBundleURLTypes`.
 class ShareViewController: UIViewController {
-    private let appGroupId = "group.com.metic.app"
+    private let appGroupId =
+        Bundle.main.object(forInfoDictionaryKey: "MeticAppGroup") as? String ?? "group.com.metic.app"
     private let sharedDataKey = "share-target-data"
     private let urlScheme = "metic://share"
 

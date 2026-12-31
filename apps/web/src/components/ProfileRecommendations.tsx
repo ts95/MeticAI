@@ -8,7 +8,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { CaretDown, Sparkle } from '@phosphor-icons/react'
 import { getServerUrl } from '@/lib/config'
 import { getMatchReasonColorClass, getScoreColorClass } from '@/lib/tags'
-import { isDirectMode, isNativePlatform } from '@/lib/machineMode'
+import { isServerless } from '@/lib/serverless'
 import { getProfileImageValue, resolveDisplayImage } from '@/hooks/useProfileImageSrc'
 
 interface Recommendation {
@@ -34,7 +34,7 @@ function ProfileImage({ name, serverUrl }: { name: string; serverUrl: string }) 
     setError(false)
     setSrc(null)
 
-    if (isDirectMode() || isNativePlatform()) {
+    if (isServerless()) {
       fetch(`/api/profile/${encodeURIComponent(name)}`)
         .then(r => r.ok ? r.json() : null)
         .then(data => {

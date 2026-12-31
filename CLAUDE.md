@@ -1,8 +1,8 @@
 # MeticAI: our fork
 
 Web controller for the Meticulous espresso machine. This is `ts95/MeticAI`, a personal fork of
-`hessius/MeticAI`, used in **server mode only**. The native iOS/Android apps are in the tree but
-unused here.
+`hessius/MeticAI`, used in **server mode**, in the browser and in the iPhone app. Android and the
+stand-alone (serverless) mode are upstream's and unused here.
 
 Where this file and `.github/CONVENTIONS.md`, `.github/skills/`, `AGENTS.md` or `GEMINI.md`
 disagree, **this file wins**: those are upstream's, kept unedited so that merges stay easy.
@@ -40,6 +40,7 @@ it from the branch, but it must be treated as seen.
 | AI descriptions are written for profiles that have none, stored, and shown on the profile page | `packages/core/src/routes/profileDescription.ts` |
 | Descriptions have hard word limits per section | `profileDescription.ts`, `packages/core/src/ai/profilePromptFull.ts` |
 | The auto-sync toggles are stored on the server | `packages/core/src/routes/system.ts` |
+| The iPhone app can show a MeticAI server's pages instead of its own bundle, and gets its app ID, Apple team and server address from a private file | `apps/web/capacitor.config.ts`, `src/lib/serverless.ts`, `ios/identity.xcconfig`, `scripts/ios-setup.sh` |
 | Shot times from the server are epoch seconds and are read as such | `apps/web/src/lib/shotTime.ts` |
 
 ## Rules
@@ -64,13 +65,32 @@ for d in packages/core apps/bun-server apps/web; do bun $d 'bun install --frozen
 bun packages/core    'bunx tsc --noEmit && bun run test'
 bun apps/bun-server  'bun run typecheck && bun test'
 bun apps/web         'bunx tsc --noEmit | grep -c "error TS"'      # 13, all upstream's
-(cd apps/web && npx vitest run)                                    # takes minutes; name a path to narrow it
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/w" -w /w/apps/web node:22-slim npx vitest run   # minutes; name a path to narrow it
 ```
 
-- Web tests run under **Node**: under Bun two files fail to load.
+- Web tests run under **Node**, in a container like the install: the links it makes only resolve at
+  `/w`. Under Bun two files fail to load. On a Mac with Bun and Node, run everything directly instead.
 - Break the code and watch a new test fail before trusting it.
 - For a UI change, look at it in a browser: Playwright is in `apps/web/node_modules`. Block writes
   with `page.route`: a running app holds real data and controls a real machine.
+
+## The iPhone app
+
+On a Mac with Xcode, Bun and Node: `apps/web/scripts/ios-setup.sh <app-id> <server-url>` (see
+`--help`), then Run in Xcode with the `Metic` scheme. After pulling changes to native code or
+plugins, run it again without arguments. Web changes only need the server redeployed.
+
+- The app loads its pages from the server, so it needs the version of the web app in this fork
+  running there. `isNativePlatform()` therefore doesn't mean "no server": use `isServerless()` for
+  that, and `isNativePlatform()` only for phone features.
+- Widgets, Control Center and Live Activities talk to the espresso machine directly, so they work
+  only on its network.
+- **Never set the signing team in Xcode's editor:** it writes the team ID into `project.pbxproj`,
+  which is public. It belongs in `ios/local.xcconfig` (git-ignored), where the script puts it.
+- A free Apple Account signs for 7 days; then Run again. The first run needs Developer Mode on the
+  phone, and the developer trusted under Settings > General > VPN & Device Management.
+- Not yet built with Xcode: the project was checked with `xcodeproj`, `cap sync` and tests only.
+  Remove this line once a build has run on a phone.
 
 ## Merging an upstream release
 

@@ -121,7 +121,7 @@ describe('machineMode', () => {
     it('should return "direct" when Capacitor native is detected', async () => {
       stubCapacitor()
       clearMachineMode()
-      stubLocation('3550')
+      stubLocation('', 'http:', 'localhost')
       const { getMachineMode } = await import('@/lib/machineMode')
       expect(getMachineMode()).toBe('direct')
     })
@@ -159,7 +159,7 @@ describe('machineMode', () => {
     it('should return true when Capacitor native is detected', async () => {
       stubCapacitor()
       clearMachineMode()
-      stubLocation('3550')
+      stubLocation('', 'http:', 'localhost')
       const { isDirectMode } = await import('@/lib/machineMode')
       expect(isDirectMode()).toBe(true)
     })
@@ -277,5 +277,29 @@ describe('machineMode', () => {
         window.removeEventListener('machine-url-changed', handler)
       }
     })
+  })
+})
+
+describe('native app loaded from a MeticAI server', () => {
+  const at = (href: string, native: boolean) => {
+    const { protocol, hostname, port } = new URL(href)
+    vi.stubGlobal('location', { protocol, hostname, port, href })
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => native })
+  }
+  afterEach(() => vi.unstubAllGlobals())
+
+  it.each([
+    ['http://server.example.test/', true, 'proxy', false],
+    ['https://server.example.test/', true, 'proxy', false],
+    ['capacitor://localhost/', true, 'direct', true],
+    ['http://localhost/', true, 'direct', true],
+    ['http://server.example.test/', false, 'proxy', false],
+  ])('%s native=%s → %s', async (href, native, mode, serverless) => {
+    at(href, native)
+    const m = await import('./machineMode')
+    expect(m.getMachineMode()).toBe(mode)
+    const s = await import('./serverless')
+    expect(s.isServerless()).toBe(serverless)
+    expect(s.isServerHostedNative()).toBe(native && !serverless)
   })
 })

@@ -3,7 +3,9 @@ import Foundation
 /// Shared App Group constants and the paths/keys used to exchange data between
 /// the app (writer) and the widget extension (reader).
 public enum AppGroup {
-    public static let identifier = "group.com.metic.app"
+    /// From Info.plist, where it follows METIC_APP_ID (identity.xcconfig).
+    public static let identifier =
+        Bundle.main.object(forInfoDictionaryKey: "MeticAppGroup") as? String ?? "group.com.metic.app"
     public static let schemaVersion = 2
 
     public enum Keys {

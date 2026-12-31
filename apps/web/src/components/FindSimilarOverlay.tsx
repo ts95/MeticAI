@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Sparkle } from '@phosphor-icons/react'
 import { getServerUrl } from '@/lib/config'
 import { getMatchReasonColorClass, getScoreColorClass } from '@/lib/tags'
-import { isDirectMode, isNativePlatform } from '@/lib/machineMode'
+import { isServerless } from '@/lib/serverless'
 
 interface Recommendation {
   profile_name: string
@@ -40,7 +40,7 @@ function ProfileImage({ name, serverUrl }: { name: string; serverUrl: string }) 
     setError(false)
     setSrc(null)
 
-    if (isDirectMode() || isNativePlatform()) {
+    if (isServerless()) {
       // Use image-proxy which checks IndexedDB first, then falls back to machine URL
       setSrc(`/api/profile/${encodeURIComponent(name)}/image-proxy`)
     } else if (serverUrl) {

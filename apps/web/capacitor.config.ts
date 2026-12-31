@@ -1,10 +1,24 @@
+import { existsSync, readFileSync } from 'node:fs'
 import type { CapacitorConfig } from '@capacitor/cli'
 
+// Personal settings from scripts/ios-setup.sh. With METIC_SERVER_URL the app shows the MeticAI
+// server's own pages; without it, it is upstream's stand-alone app.
+const local: Record<string, string> = {}
+if (existsSync('ios/local.xcconfig')) {
+  for (const line of readFileSync('ios/local.xcconfig', 'utf8').split('\n')) {
+    const match = line.match(/^(METIC_\w+)\s*=\s*(\S+)/)
+    if (match) local[match[1]] = match[2]
+  }
+}
+const appId = local.METIC_APP_ID ?? 'com.metic.app'
+const serverUrl = local.METIC_SERVER_URL
+
 const config: CapacitorConfig = {
-  appId: 'com.metic.app',
+  appId,
   appName: 'Metic.',
-  webDir: 'dist',
+  webDir: serverUrl ? 'ios/shell' : 'dist',
   server: {
+    ...(serverUrl ? { url: serverUrl, errorPath: 'offline.html' } : {}),
     androidScheme: 'http',
     // Enable Safari Web Inspector for debugging (Develop → Simulator → Metic)
     webContentsDebuggingEnabled: true,
@@ -34,7 +48,7 @@ const config: CapacitorConfig = {
     CapacitorShareTarget: {
       // App Group shared between the main app and the iOS Share Extension.
       // Must match the App Group capability on both targets in Xcode.
-      appGroupId: 'group.com.metic.app',
+      appGroupId: `group.${appId}`,
     },
   },
 }

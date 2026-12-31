@@ -6,6 +6,7 @@
  */
 
 import { isDirectMode, isDemoMode } from '@/lib/machineMode'
+import { isServerless } from '@/lib/serverless'
 import { isNativePlatform } from '@/lib/machineMode'
 
 export interface FeatureFlags {
@@ -119,7 +120,7 @@ let cachedMode: string | null = null
 
 export function getFeatureFlags(): FeatureFlags {
   const mode = isDemoMode() ? 'demo'
-    : isNativePlatform() ? 'capacitor'
+    : isNativePlatform() && isServerless() ? 'capacitor'
     : isDirectMode() ? 'direct'
     : 'proxy'
 

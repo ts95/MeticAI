@@ -28,7 +28,7 @@ import {
 } from '@phosphor-icons/react'
 import { getServerUrl } from '@/lib/config'
 import { hasFeature } from '@/lib/featureFlags'
-import { isDirectMode, isNativePlatform } from '@/lib/machineMode'
+import { isServerless } from '@/lib/serverless'
 import { format, addMinutes } from 'date-fns'
 import { VariableAdjustPanel, type ProfileVariable } from './VariableAdjustPanel'
 import { ProfileImage } from './ProfileImage'
@@ -96,7 +96,7 @@ export function RunShotView({ onBack, onNavigateToLive, initialProfileId, initia
   const { t } = useTranslation()
   const scheduledShotsEnabled = hasFeature('scheduledShots')
   const { getImageUrl, fetchImagesForProfiles } = useProfileImageCache()
-  const directImageMode = isDirectMode() || isNativePlatform()
+  const directImageMode = isServerless()
   const [selectedProfile, setSelectedProfile] = useState<MachineProfile | null>(
     initialProfileId && initialProfileName 
       ? { id: initialProfileId, name: initialProfileName } 

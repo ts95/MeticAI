@@ -13,12 +13,14 @@
  *
  * Selection priority for transport mode:
  *  1. Build-time: VITE_MACHINE_MODE env var ('direct' | 'proxy' | 'capacitor')
- *  2. Runtime: Capacitor native → direct
+ *  2. Runtime: Capacitor native → proxy when the app was loaded from a MeticAI server
+ *     (server.url in capacitor.config.ts), else direct
  *  3. Runtime: port 8080 → direct (served from machine)
  *  4. Fallback: proxy
  */
 
 import { STORAGE_KEYS } from '@/lib/constants'
+import { isPageFromServer } from '@/lib/pageOrigin'
 
 export type MachineMode = 'direct' | 'proxy' | 'demo'
 export type RuntimePlatform = 'web' | 'machine-hosted' | 'native'
@@ -56,8 +58,7 @@ export function getMachineMode(): MachineMode {
   if (envMode === 'direct' || envMode === 'capacitor') return 'direct'
   if (envMode === 'proxy') return 'proxy'
 
-  // Native apps always use direct transport
-  if (isNativePlatform()) return 'direct'
+  if (isNativePlatform()) return isPageFromServer() ? 'proxy' : 'direct'
 
   // Machine-hosted PWA (port 8080)
   if (typeof window !== 'undefined' && window.location.port === '8080') {

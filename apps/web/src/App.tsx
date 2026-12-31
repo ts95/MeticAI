@@ -8,6 +8,7 @@ import { getServerUrl } from '@/lib/config'
 import { fetchProxyAiConfigured } from '@/lib/aiConfigStatus'
 import { invalidateCatalogueCache } from '@/lib/catalogueCache'
 import { isDirectMode, isDemoMode, isNativePlatform } from '@/lib/machineMode'
+import { isServerless } from '@/lib/serverless'
 import { hasFeature } from '@/lib/featureFlags'
 import { STORAGE_KEYS } from '@/lib/constants'
 import { cleanProfileName } from '@/components/MarkdownText'
@@ -97,7 +98,7 @@ function App() {
   })
   const [viewState, setViewState] = useState<ViewState>(() => {
     // Show onboarding on first launch in native/direct mode
-    if ((isNativePlatform() || isDirectMode()) && !localStorage.getItem(STORAGE_KEYS.ONBOARDING_COMPLETE)) {
+    if ((isServerless()) && !localStorage.getItem(STORAGE_KEYS.ONBOARDING_COMPLETE)) {
       return 'onboarding'
     }
     return 'start'
@@ -1066,7 +1067,7 @@ function App() {
 
       if (isDemoMode()) return
 
-      if (isDirectMode() || isNativePlatform()) {
+      if (isServerless()) {
         // In direct/Capacitor mode, look up profile from the machine's profile list
         let profileId = profileName
         let displayImage: string | undefined
@@ -1150,7 +1151,7 @@ function App() {
     const descCache = (window as unknown as Record<string, unknown>).__meticaiDescriptionCache as Map<string, string> | undefined
     const reply = descCache?.get(profile.id) ?? descCache?.get(profile.name) ?? ''
     const profileImage = getProfileImageValue(profile)
-    const imageUrl = (isDirectMode() || isNativePlatform())
+    const imageUrl = (isServerless())
       ? resolveDisplayImage(profileImage) ?? undefined
       : profileImage || undefined
 
