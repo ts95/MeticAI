@@ -106,6 +106,8 @@ interface Settings {
   geminiModel?: string
   geminiApiKeyMasked?: boolean
   geminiApiKeyConfigured?: boolean
+  /** Provider the server itself uses (server mode only). */
+  serverAiProvider?: string
 }
 
 interface VersionInfo {
@@ -247,7 +249,9 @@ export function SettingsView({ onBack, onRestartOnboarding, showBlobs, onToggleB
   const localSupported = isLocalLLMSupported()
   // Hosted provider block shows for cloud/both modes (and always when on-device
   // is unsupported); the on-device block shows for local/both modes.
-  const showHostedAi = !localSupported || aiMode === 'hosted' || aiMode === 'both'
+  // Claude is configured by the server's environment, so there is nothing to edit here.
+  const serverUsesClaude = settings.serverAiProvider === 'anthropic'
+  const showHostedAi = !serverUsesClaude && (!localSupported || aiMode === 'hosted' || aiMode === 'both')
   const showLocalAi = localSupported && (aiMode === 'local' || aiMode === 'both')
 
   // Beta channel state
@@ -373,7 +377,8 @@ export function SettingsView({ onBack, onRestartOnboarding, showBlobs, onToggleB
             authorName: data.authorName || '',
             geminiModel: data.geminiModel || 'gemini-2.5-flash',
             geminiApiKeyMasked: data.geminiApiKeyMasked || false,
-            geminiApiKeyConfigured: data.geminiApiKeyConfigured || false
+            geminiApiKeyConfigured: data.geminiApiKeyConfigured || false,
+            serverAiProvider: data.aiProvider
           })
         }
       } catch (err) {
@@ -1320,6 +1325,19 @@ export function SettingsView({ onBack, onRestartOnboarding, showBlobs, onToggleB
                     ))}
                   </div>
                   <p className="text-xs text-muted-foreground">{t('settings.aiModeHint')}</p>
+                </div>
+              )}
+
+              {serverUsesClaude && (
+                <div className="space-y-1">
+                  <Label className="text-sm font-medium">{t('settings.aiProvider')}</Label>
+                  <p className="flex items-center justify-between text-sm">
+                    <span>Claude (Anthropic) · {settings.geminiModel}</span>
+                    <span className="text-xs text-success flex items-center gap-1">
+                      <CheckCircle size={12} weight="fill" />
+                      {t('settings.configured')}
+                    </span>
+                  </p>
                 </div>
               )}
 

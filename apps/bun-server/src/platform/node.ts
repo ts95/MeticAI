@@ -29,6 +29,7 @@ import type {
   Logger,
   AIConfig,
 } from "@metic/core/platform";
+import { anthropicAI, DEFAULT_ANTHROPIC_MODEL } from "./anthropic.ts";
 import { openSqliteStorage } from "./sqliteStorage.ts";
 import { migrateJsonToSqlite } from "./sqliteMigration.ts";
 
@@ -423,6 +424,14 @@ export function createNodePlatform(options: NodePlatformOptions = {}): Platform 
     backend === "sqlite" ? buildSqliteStorage(dataDir, logger) : buildJsonStorage(dataDir);
 
   const getAIConfig = (): AIConfig => {
+    const anthropicKey = (process.env.ANTHROPIC_API_KEY ?? "").trim();
+    if (anthropicKey) {
+      return {
+        provider: "anthropic",
+        apiKey: anthropicKey,
+        model: process.env.ANTHROPIC_MODEL?.trim() || DEFAULT_ANTHROPIC_MODEL,
+      };
+    }
     // Env var takes precedence (container/12-factor); settings.json is the
     // fallback so the UI-configured key keeps working without a restart.
     const apiKey = (process.env.GEMINI_API_KEY ?? "").trim();
@@ -470,7 +479,7 @@ export function createNodePlatform(options: NodePlatformOptions = {}): Platform 
         }
       },
     },
-    ai: geminiAI(getAIConfig),
+    ai: getAIConfig().provider === "anthropic" ? anthropicAI(getAIConfig) : geminiAI(getAIConfig),
     scheduler: timerScheduler(logger),
     netScan: {
       // Own non-internal IPv4 addresses, used to derive the /24 to scan.
