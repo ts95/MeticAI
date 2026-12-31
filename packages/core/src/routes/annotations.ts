@@ -15,17 +15,24 @@
  *   GET    /api/shots/annotations                     -> summaries for the shot list
  *   GET    /api/shots/{date}/{filename}/annotation    -> single annotation
  *   PATCH  /api/shots/{date}/{filename}/annotation    -> upsert text and/or rating
- *   DELETE /api/shots/{date}/{filename}/annotation    -> remove entirely
+ *   DELETE /api/shots/{date}/{filename}/annotation    -> remove text and rating
+ *   GET    /api/shots/{date}/{filename}/grind         -> grinder setting + the previous shot's
+ *   PUT    /api/shots/{date}/{filename}/grind         -> set or (null) clear it
  */
 
 import type { Platform, Repo } from "../platform";
 import { jsonResponse } from "../http";
+import { grindShotKey, grindShots } from "../logic/grinder";
+import { loadVisibleHistory } from "../logic/historyStore";
+import { historyProfileName } from "../logic/machineHistory";
 
 export interface StoredAnnotation {
   key: string;
   annotation: string | null;
   rating: number | null;
   updated_at: string;
+  /** Grinder dial setting used for the shot. */
+  grind?: number;
 }
 
 interface AnnotationResult {
@@ -106,7 +113,7 @@ export async function setAnnotation(
   // "rating is not None" -> use the provided value, else keep the existing one.
   const newRating = validatedRating !== null ? validatedRating : existing?.rating ?? null;
 
-  if (!newAnnotation && !newRating) {
+  if (!newAnnotation && !newRating && existing?.grind === undefined) {
     if (existing) await repo.delete(key);
     return clearedResult();
   }
@@ -116,6 +123,7 @@ export async function setAnnotation(
     annotation: newAnnotation,
     rating: newRating,
     updated_at: isoNow(platform),
+    ...(existing?.grind !== undefined ? { grind: existing.grind } : {}),
   };
   await repo.write(key, entry);
   return toResult(entry);
@@ -134,7 +142,7 @@ export async function setRating(
   const existing = await repo.read(key);
   const existingText = existing?.annotation ?? null;
 
-  if (!existingText && !validatedRating) {
+  if (!existingText && !validatedRating && existing?.grind === undefined) {
     if (existing) await repo.delete(key);
     return clearedResult();
   }
@@ -144,6 +152,7 @@ export async function setRating(
     annotation: existingText,
     rating: validatedRating,
     updated_at: isoNow(platform),
+    ...(existing?.grind !== undefined ? { grind: existing.grind } : {}),
   };
   await repo.write(key, entry);
   return toResult(entry);
@@ -158,8 +167,52 @@ export async function deleteAnnotation(
   const key = shotKey(date, filename);
   const existing = await repo.read(key);
   if (!existing) return false;
-  await repo.delete(key);
+  if (existing.grind !== undefined) {
+    await repo.write(key, { ...existing, annotation: null, rating: null, updated_at: isoNow(platform) });
+  } else {
+    await repo.delete(key);
+  }
   return true;
+}
+
+/** Set or clear a shot's grinder setting, leaving its notes and rating alone. */
+export async function setGrind(
+  platform: Platform,
+  date: string,
+  filename: string,
+  grind: unknown,
+): Promise<void> {
+  if (grind !== null && (typeof grind !== "number" || !Number.isFinite(grind) || grind < 0 || grind > 1000)) {
+    throw new AnnotationValidationError("Grind setting must be a number from 0 to 1000");
+  }
+  const repo = annotationRepo(platform);
+  const key = shotKey(date, filename);
+  const { grind: _old, ...rest } = (await repo.read(key)) ?? { key, annotation: null, rating: null };
+  if (grind === null && !rest.annotation && !rest.rating) {
+    await repo.delete(key);
+    return;
+  }
+  await repo.write(key, {
+    ...rest,
+    updated_at: isoNow(platform),
+    ...(grind !== null ? { grind } : {}),
+  });
+}
+
+/** The setting recorded for a shot, and the last one recorded before it for the same profile. */
+export async function getGrind(
+  platform: Platform,
+  date: string,
+  filename: string,
+): Promise<{ grind: number | null; previous_grind: number | null }> {
+  const key = shotKey(date, filename);
+  const grind = (await annotationRepo(platform).read(key))?.grind ?? null;
+  const { entries } = await loadVisibleHistory(platform);
+  const entry = entries.find((e) => grindShotKey(e) === key);
+  const earlier = entry
+    ? (await grindShots(platform, historyProfileName(entry))).find((s) => s.time < entry.time)
+    : undefined;
+  return { grind, previous_grind: earlier?.grind ?? null };
 }
 
 export async function getAnnotationSummaries(
@@ -177,6 +230,7 @@ export async function getAnnotationSummaries(
   return summaries;
 }
 
+const SHOT_GRIND_RE = /^\/api\/shots\/([^/]+)\/([^/]+)\/grind$/;
 const SHOT_ANNOTATION_RE = /^\/api\/shots\/([^/]+)\/([^/]+)\/annotation$/;
 
 /**
@@ -191,6 +245,22 @@ export async function handleAnnotationRoutes(
 
   if (pathname === "/api/shots/annotations" && req.method === "GET") {
     return jsonResponse({ status: "success", annotations: await getAnnotationSummaries(platform) });
+  }
+
+  const grindMatch = pathname.match(SHOT_GRIND_RE);
+  if (grindMatch && (req.method === "GET" || req.method === "PUT")) {
+    const date = decodeURIComponent(grindMatch[1]!);
+    const filename = decodeURIComponent(grindMatch[2]!);
+    if (req.method === "PUT") {
+      const body = (await req.json().catch(() => null)) as { grind?: unknown } | null;
+      try {
+        await setGrind(platform, date, filename, body?.grind);
+      } catch (err) {
+        if (!(err instanceof AnnotationValidationError)) throw err;
+        return jsonResponse({ status: "error", error: err.message }, 422);
+      }
+    }
+    return jsonResponse({ status: "success", ...(await getGrind(platform, date, filename)) });
   }
 
   const match = pathname.match(SHOT_ANNOTATION_RE);

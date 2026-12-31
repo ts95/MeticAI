@@ -11,6 +11,8 @@ export interface AnalyzeLlmPromptInput {
   cleanStages: unknown[]
   facts: ShotFacts
   tasteContext: string
+  /** The user's grinder and settings (logic/grinder.ts); empty when unknown. */
+  grinderContext?: string
   /**
    * Build a compacted prompt that fits a small (~4096-token) context window,
    * for on-device providers (Apple Intelligence / Gemma). Drops the large
@@ -36,7 +38,7 @@ export function buildAnalyzeLlmPrompt(input: AnalyzeLlmPromptInput): string {
   if (input.compact) return buildCompactAnalyzeLlmPrompt(input)
   const {
     profileName, temperature, targetWeight, profileDescription,
-    profileVars, cleanStages, facts, tasteContext,
+    profileVars, cleanStages, facts, tasteContext, grinderContext,
   } = input
   return `You are an expert espresso barista and profiling specialist analyzing a shot from a Meticulous Espresso Machine.
 
@@ -69,7 +71,7 @@ after the machine's piston retraction completes, so do NOT penalize weight devia
 exceeds ±5%.
 
 ${buildFactSheet(facts)}
-${tasteContext ? `\n${tasteContext}\n` : ''}
+${tasteContext ? `\n${tasteContext}\n` : ''}${grinderContext ? `\n${grinderContext}\n` : ''}
 ${FEW_SHOT_ANALYSIS_EXAMPLE}
 
 ---
@@ -169,7 +171,7 @@ Rules for recommendations:
 function buildCompactAnalyzeLlmPrompt(input: AnalyzeLlmPromptInput): string {
   const {
     profileName, temperature, targetWeight, profileDescription,
-    profileVars, cleanStages, facts, tasteContext,
+    profileVars, cleanStages, facts, tasteContext, grinderContext,
   } = input
   return `You are an expert espresso barista analyzing a shot from a Meticulous Espresso Machine.
 
@@ -184,7 +186,7 @@ Stages: ${JSON.stringify(cleanStages)}
 
 ## Shot Facts (authoritative — trust over any assumption)
 ${buildFactSheet(facts)}
-${tasteContext ? `\n${tasteContext}\n` : ''}
+${tasteContext ? `\n${tasteContext}\n` : ''}${grinderContext ? `\n${grinderContext}\n` : ''}
 ---
 
 Provide a detailed expert analysis. Use EXACTLY these 5 section headers (## then number, period, space, title) with the bold subsection headers shown, and make ALL content bullet points starting with "- " (1-2 sentences each). Do NOT add extra sections.

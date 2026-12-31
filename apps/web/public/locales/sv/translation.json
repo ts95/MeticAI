@@ -521,6 +521,11 @@
       "manualIp": "Försök ange IP-adressen manuellt"
     },
     "authorName": "Författarnamn",
+    "grinder": "Kvarn",
+    "grinderNotes": "Anteckningar om kvarnen",
+    "grinderModelPlaceholder": "t.ex. Timemore Sculptor 078S",
+    "grinderNotesPlaceholder": "Hur skalan fungerar, varvtal och vad du brukar använda för olika rostningar",
+    "grinderDescription": "Används för malningsråd. Ange inställningen för varje shot på dess sida.",
     "authorNamePlaceholder": "Metic",
     "authorNameDescription": "Ditt namn för författarfältet i genererad profil-JSON. Standardvärde \"Metic\" om det lämnas tomt.",
     "geminiModel": "Gemini-modell",
@@ -1215,6 +1220,10 @@
     "addNote": "Lägg till en anteckning..."
   },
   "shotAnnotation": {
+    "grind": "Malningsgrad",
+    "grindPrevious": "från förra shoten",
+    "grindSaveFailed": "Det gick inte att spara malningsgraden",
+    "grindInvalid": "Ange ett tal",
     "title": "Dina anteckningar",
     "saved": "Anteckning sparad",
     "saveFailed": "Kunde inte spara anteckning",

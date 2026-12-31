@@ -18,6 +18,7 @@
  *     -> { status: "success"|"error", analysis, reply }
  */
 
+import { buildGrinderContext } from "../logic/grinder";
 import type { Platform } from "../platform";
 import { jsonResponse } from "../http";
 import { buildFullProfilePrompt, validateAndRetryProfile } from "../ai/profilePromptFull";
@@ -114,7 +115,10 @@ export async function handleAnalyzeAndProfileRoute(
       .join("\n\n");
 
     const authorName = await resolveAuthorName(platform);
-    const systemPrompt = buildFullProfilePrompt(authorName, preferences, [], !!image, needsCompactPrompt(platform.ai));
+    const grinder = await buildGrinderContext(platform, null);
+    const systemPrompt =
+      buildFullProfilePrompt(authorName, preferences, [], !!image, needsCompactPrompt(platform.ai)) +
+      (grinder ? `\n\n${grinder}\nIn Preparation, give a starting setting on this dial.` : "");
 
     const parts: Array<Record<string, unknown>> = [];
     if (image) {

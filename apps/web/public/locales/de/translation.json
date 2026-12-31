@@ -521,6 +521,11 @@
       "manualIp": "Versuchen Sie, die IP-Adresse manuell einzugeben"
     },
     "authorName": "Autorenname",
+    "grinder": "Mühle",
+    "grinderNotes": "Notizen zur Mühle",
+    "grinderModelPlaceholder": "z. B. Timemore Sculptor 078S",
+    "grinderNotesPlaceholder": "Wie die Skala funktioniert, Drehzahl und übliche Einstellungen je Röstung",
+    "grinderDescription": "Wird für Mahlgrad-Empfehlungen verwendet. Die Einstellung pro Shot trägst du auf dessen Seite ein.",
     "authorNamePlaceholder": "Metic",
     "authorNameDescription": "Dein Name für das Autorenfeld im generierten Profil-JSON. Standardmäßig \"Metic\", wenn leer gelassen.",
     "geminiModel": "Gemini-Modell",
@@ -1215,6 +1220,10 @@
     "addNote": "Notiz hinzufügen..."
   },
   "shotAnnotation": {
+    "grind": "Mahlgrad",
+    "grindPrevious": "vom letzten Shot",
+    "grindSaveFailed": "Mahlgrad konnte nicht gespeichert werden",
+    "grindInvalid": "Gib eine Zahl ein",
     "title": "Ihre Notizen",
     "saved": "Notiz gespeichert",
     "saveFailed": "Notiz konnte nicht gespeichert werden",

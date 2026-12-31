@@ -28,6 +28,7 @@
  *   POST   /api/dialin/sessions/{id}/complete                          -> session
  */
 
+import { buildGrinderContext } from "../logic/grinder";
 import type { Platform, Repo } from "../platform";
 import { jsonResponse } from "../http";
 import { safeRandomUUID } from "../logic/uuid";
@@ -303,7 +304,10 @@ export async function generateRecommendations(
         profileName: session.profile_name ?? null,
         iterations: session.iterations,
       });
-      const { text } = await platform.ai.generateText({ contents: prompt });
+      const grinder = await buildGrinderContext(platform, session.profile_name ?? null);
+      const { text } = await platform.ai.generateText({
+        contents: grinder ? `${grinder}\n\n${prompt}` : prompt,
+      });
       const data = JSON.parse(stripCodeFence(text ?? "")) as { recommendations?: unknown };
       const recommendations = data.recommendations;
       if (Array.isArray(recommendations) && recommendations.length > 0) {

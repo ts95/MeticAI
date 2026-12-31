@@ -108,6 +108,8 @@ interface Settings {
   geminiApiKeyConfigured?: boolean
   /** Provider the server itself uses (server mode only). */
   serverAiProvider?: string
+  grinderModel?: string
+  grinderNotes?: string
 }
 
 interface VersionInfo {
@@ -378,7 +380,9 @@ export function SettingsView({ onBack, onRestartOnboarding, showBlobs, onToggleB
             geminiModel: data.geminiModel || 'gemini-2.5-flash',
             geminiApiKeyMasked: data.geminiApiKeyMasked || false,
             geminiApiKeyConfigured: data.geminiApiKeyConfigured || false,
-            serverAiProvider: data.aiProvider
+            serverAiProvider: data.aiProvider,
+            grinderModel: data.grinderModel || '',
+            grinderNotes: data.grinderNotes || ''
           })
         }
       } catch (err) {
@@ -591,6 +595,8 @@ export function SettingsView({ onBack, onRestartOnboarding, showBlobs, onToggleB
             authorName: nextSettings.authorName,
             meticulousIp: nextSettings.meticulousIp,
             geminiModel: nextSettings.geminiModel,
+            grinderModel: nextSettings.grinderModel,
+            grinderNotes: nextSettings.grinderNotes,
             aiProvider,
           }
           const apiKeyChanged = Boolean(nextSettings.geminiApiKey && !nextSettings.geminiApiKey.startsWith('*'))
@@ -1250,6 +1256,36 @@ export function SettingsView({ onBack, onRestartOnboarding, showBlobs, onToggleB
                 {t('settings.authorNameDescription')}
               </p>
             </div>
+
+            {/* Grinder: told to the AI so grind advice uses its dial (server mode) */}
+            {!isLocalMode() && (
+            <div className="space-y-2">
+              <Label htmlFor="grinderModel" className="text-sm font-medium">
+                {t('settings.grinder')}
+              </Label>
+              <Input
+                id="grinderModel"
+                type="text"
+                maxLength={200}
+                value={settings.grinderModel || ''}
+                onChange={(e) => handleChange('grinderModel', e.target.value)}
+                placeholder={t('settings.grinderModelPlaceholder')}
+              />
+              <textarea
+                id="grinderNotes"
+                aria-label={t('settings.grinderNotes')}
+                rows={3}
+                maxLength={2000}
+                value={settings.grinderNotes || ''}
+                onChange={(e) => handleChange('grinderNotes', e.target.value)}
+                placeholder={t('settings.grinderNotesPlaceholder')}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+              <p className="text-xs text-muted-foreground">
+                {t('settings.grinderDescription')}
+              </p>
+            </div>
+            )}
 
             {/* Language Selector */}
             <div className="space-y-2">

@@ -521,6 +521,11 @@
       "manualIp": "Intenta ingresar la dirección IP manualmente"
     },
     "authorName": "Nombre del autor",
+    "grinder": "Molinillo",
+    "grinderNotes": "Notas del molinillo",
+    "grinderModelPlaceholder": "p. ej. Timemore Sculptor 078S",
+    "grinderNotesPlaceholder": "Cómo funciona el dial, RPM y qué ajuste usas para cada tueste",
+    "grinderDescription": "Se usa para los consejos de molienda. Registra el ajuste de cada shot en su página.",
     "authorNamePlaceholder": "Metic",
     "authorNameDescription": "Tu nombre para el campo de autor en el JSON de perfil generado. Por defecto \"Metic\" si se deja vacío.",
     "geminiModel": "Modelo Gemini",
@@ -1215,6 +1220,10 @@
     "addNote": "Añadir una nota..."
   },
   "shotAnnotation": {
+    "grind": "Ajuste de molienda",
+    "grindPrevious": "del último shot",
+    "grindSaveFailed": "No se pudo guardar el ajuste de molienda",
+    "grindInvalid": "Introduce un número",
     "title": "Tus notas",
     "saved": "Nota guardada",
     "saveFailed": "Error al guardar la nota",

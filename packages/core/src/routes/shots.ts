@@ -19,6 +19,7 @@
  *   POST /api/shots/analyze-recommendations  -> { status, recommendations, ... } | 404 { detail }
  */
 
+import { buildGrinderContext } from "../logic/grinder";
 import type { Platform, Cache } from "../platform";
 import { jsonResponse } from "../http";
 import { computeRichLocalAnalysis, type HistEntry } from "../logic/shotAnalysis";
@@ -189,6 +190,10 @@ export async function handleShotAnalysisRoutes(
         cleanStages,
         facts,
         tasteContext,
+        grinderContext: await buildGrinderContext(platform, profileName, {
+          key: `${shotDate}/${shotFilename}`,
+          time: entry.time,
+        }),
         compact: needsCompactPrompt(platform.ai),
       });
 

@@ -521,6 +521,11 @@
       "manualIp": "Essayez de saisir l'adresse IP manuellement"
     },
     "authorName": "Nom de l'auteur",
+    "grinder": "Moulin",
+    "grinderNotes": "Notes sur le moulin",
+    "grinderModelPlaceholder": "p. ex. Timemore Sculptor 078S",
+    "grinderNotesPlaceholder": "Fonctionnement de la molette, tr/min et réglages habituels selon la torréfaction",
+    "grinderDescription": "Utilisé pour les conseils de mouture. Notez le réglage de chaque shot sur sa page.",
     "authorNamePlaceholder": "Metic",
     "authorNameDescription": "Votre nom pour le champ auteur dans le JSON du profil généré. Par défaut \"Metic\" si laissé vide.",
     "geminiModel": "Modèle Gemini",
@@ -1215,6 +1220,10 @@
     "addNote": "Ajouter une note..."
   },
   "shotAnnotation": {
+    "grind": "Réglage de mouture",
+    "grindPrevious": "du dernier shot",
+    "grindSaveFailed": "Échec de l'enregistrement du réglage",
+    "grindInvalid": "Saisissez un nombre",
     "title": "Vos notes",
     "saved": "Note enregistrée",
     "saveFailed": "Échec de l'enregistrement de la note",

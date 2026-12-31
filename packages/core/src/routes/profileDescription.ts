@@ -21,6 +21,7 @@
  *     -> { status: "success", description } | { status: "error", detail }
  */
 
+import { buildGrinderContext } from "../logic/grinder";
 import type { Platform } from "../platform";
 import { jsonResponse } from "../http";
 import { AI_TAGS_PROMPT, parseAiTags, stripTagsLine } from "../logic/tags";
@@ -89,9 +90,21 @@ async function generateAiDescription(
 ): Promise<string | null> {
   const resolvedName =
     String(profileJson.name ?? "") || profileName || "Unknown Profile";
-  const prompt = `You are a specialty coffee expert. Analyze this espresso machine profile JSON and write a detailed description.\n\nProfile name: ${resolvedName}\nProfile JSON:\n${JSON.stringify(profileJson, null, 2)}\n\nWrite the description in this exact format:\nProfile Created: [name]\nDescription: [1-2 sentence overview]\nPreparation: [brewing guidance]\nWhy This Works: [technical explanation]\nSpecial Notes: [any notable aspects]\n\nUse concrete numeric values with units (for example 9 bar, 2.0 ml/s, 30 s). Never output raw variable placeholders such as $name$ and never mention internal stage keys.${AI_TAGS_PROMPT}`;
+  const prompt = `You are a specialty coffee expert. Analyze this espresso machine profile JSON and write a terse description.\n\nProfile name: ${resolvedName}\nProfile JSON:\n${JSON.stringify(profileJson, null, 2)}\n\nWrite the description in this exact format:\nProfile Created: [name]\nDescription: [one sentence, max 20 words: the coffee and the style of shot]\nPreparation: [max 25 words: dose, grind, temperature, yield; fragments, not sentences]\nWhy This Works: [max 2 short sentences, 35 words: the one or two choices that matter for this coffee]\nSpecial Notes: [max 20 words: only something the user must know or do that is not said above, otherwise 'None']\n\nThe word limits are hard. The app already shows the stages, limits and variables next to this text, so don't walk through them. No generic barista advice (tamp level, distribute evenly, sour means grind finer), no hedging, no repetition.\n\nUse concrete numeric values with units (for example 9 bar, 2.0 ml/s, 30 s). Never output raw variable placeholders such as $name$ and never mention internal stage keys.${AI_TAGS_PROMPT}`;
+  const grinder = await buildGrinderContext(platform, profileName);
   const response = await platform.ai.generateText({
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            text: grinder
+              ? `${prompt}\n\n${grinder}\nIn Preparation, give a starting setting on this dial.`
+              : prompt,
+          },
+        ],
+      },
+    ],
   });
   const rawText = response.text?.trim();
   if (rawText && !rawText.includes("generated without AI")) {

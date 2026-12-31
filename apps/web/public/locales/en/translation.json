@@ -521,6 +521,11 @@
       "manualIp": "Try entering the IP address manually"
     },
     "authorName": "Author Name",
+    "grinder": "Grinder",
+    "grinderNotes": "Grinder notes",
+    "grinderModelPlaceholder": "e.g. Timemore Sculptor 078S",
+    "grinderNotesPlaceholder": "How the dial works, RPM, and what you usually use for which roasts",
+    "grinderDescription": "Used for grind advice. Record the setting for each shot on its page.",
     "authorNamePlaceholder": "Metic",
     "authorNameDescription": "Your name for the author field in generated profile JSON. Defaults to \"Metic\" if left empty.",
     "geminiModel": "Gemini Model",
@@ -1312,6 +1317,10 @@
     "addNote": "Add a note..."
   },
   "shotAnnotation": {
+    "grind": "Grind setting",
+    "grindPrevious": "from the last shot",
+    "grindSaveFailed": "Failed to save grind setting",
+    "grindInvalid": "Enter a number",
     "title": "Your Notes",
     "saved": "Note saved",
     "saveFailed": "Failed to save note",

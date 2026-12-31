@@ -166,6 +166,8 @@ async function getSettingsPayload(platform: Platform): Promise<Record<string, un
     authorName: typeof stored.authorName === "string" ? stored.authorName : "",
     geminiModel: aiConfig.model || storedModel || DEFAULT_GEMINI_MODEL,
     mqttEnabled,
+    grinderModel: typeof stored.grinderModel === "string" ? stored.grinderModel : "",
+    grinderNotes: typeof stored.grinderNotes === "string" ? stored.grinderNotes : "",
     // Left out until first set, so a browser's own earlier choice isn't overwritten.
     ...(typeof stored.autoSync === "boolean" ? { autoSync: stored.autoSync } : {}),
     ...(typeof stored.autoSyncAiDescription === "boolean"
@@ -183,6 +185,8 @@ async function saveSettings(
   if (typeof body.authorName === "string") stored.authorName = body.authorName;
   if (typeof body.geminiModel === "string") stored.geminiModel = body.geminiModel;
   if (typeof body.mqttEnabled === "boolean") stored.mqttEnabled = body.mqttEnabled;
+  if (typeof body.grinderModel === "string") stored.grinderModel = body.grinderModel.slice(0, 200);
+  if (typeof body.grinderNotes === "string") stored.grinderNotes = body.grinderNotes.slice(0, 2000);
   if (typeof body.autoSync === "boolean") stored.autoSync = body.autoSync;
   if (typeof body.autoSyncAiDescription === "boolean") {
     stored.autoSyncAiDescription = body.autoSyncAiDescription;

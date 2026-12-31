@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Label } from '@/components/ui/label'
 import { PencilSimple, Star } from '@phosphor-icons/react'
 import { MarkdownEditor } from '@/components/MarkdownEditor'
+import { ShotGrind } from '@/components/ShotGrind'
 import { getServerUrl } from '@/lib/config'
 import { getMachineMode } from '@/lib/machineMode'
 import {
@@ -186,6 +187,7 @@ export function ShotAnnotation({ date, filename, className = '', onAnnotationCha
         </Label>
         <StarRating value={rating} onChange={handleRatingChange} />
       </div>
+      {getMachineMode() === 'proxy' && <ShotGrind key={`${date}/${filename}`} date={date} filename={filename} />}
     </div>
   )
 }

@@ -133,17 +133,19 @@ const OUTPUT_FORMAT = `OUTPUT FORMAT (use this exact format):
 ---
 **Profile Created:** [Name]
 
-**Description:** [What makes this profile special - 1-2 sentences]
+**Description:** [What makes this profile special - one sentence, max 20 words]
 
 **Preparation:**
 - Dose: [X]g
 - Grind: [description]
 - Temperature: [X]°C
-- [Any other prep steps]
+- [Another prep step, only if this coffee needs it]
 
-**Why This Works:** [Science and reasoning]
+**Why This Works:** [Max 2 short sentences: the one or two choices that matter most]
 
-**Special Notes:** [Equipment/technique requirements, or 'None']
+**Special Notes:** [Max 20 words, only what the user must know or do, or 'None']
+
+Be terse: the word limits are hard. No generic barista advice, no walking through the stages.
 ---
 
 PROFILE JSON:

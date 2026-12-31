@@ -521,6 +521,11 @@
       "manualIp": "Prova a inserire l'indirizzo IP manualmente"
     },
     "authorName": "Nome autore",
+    "grinder": "Macinacaffè",
+    "grinderNotes": "Note sul macinacaffè",
+    "grinderModelPlaceholder": "es. Timemore Sculptor 078S",
+    "grinderNotesPlaceholder": "Come funziona la ghiera, giri/min e regolazioni abituali per tostatura",
+    "grinderDescription": "Usato per i consigli di macinatura. Registra la regolazione di ogni shot nella sua pagina.",
     "authorNamePlaceholder": "Metic",
     "authorNameDescription": "Il tuo nome per il campo autore nel JSON del profilo generato. Predefinito \"Metic\" se lasciato vuoto.",
     "geminiModel": "Modello Gemini",
@@ -1215,6 +1220,10 @@
     "addNote": "Aggiungi una nota..."
   },
   "shotAnnotation": {
+    "grind": "Macinatura",
+    "grindPrevious": "dall'ultimo shot",
+    "grindSaveFailed": "Impossibile salvare la macinatura",
+    "grindInvalid": "Inserisci un numero",
     "title": "Le tue note",
     "saved": "Nota salvata",
     "saveFailed": "Impossibile salvare la nota",
