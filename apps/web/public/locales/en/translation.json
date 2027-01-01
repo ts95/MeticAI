@@ -1348,6 +1348,37 @@
     "profileJsonDownloaded": "Profile JSON downloaded!",
     "runShot": "Run Shot"
   },
+  "recipeChat": {
+    "open": "Chat about this recipe",
+    "title": "Recipe chat",
+    "intro": "Describe how it tasted and what you'd like to be different. The assistant knows this recipe and how your recent shots went.",
+    "placeholder": "How did it taste?",
+    "send": "Send",
+    "thinking": "Thinking...",
+    "failed": "No answer. Check the connection and try again.",
+    "newChat": "New chat",
+    "newChatConfirm": "Delete this conversation and start a new one?",
+    "apply": "Apply changes",
+    "applied": "Applied to the recipe",
+    "undo": "Undo",
+    "undone": "Change undone",
+    "conflict": "The recipe has been changed since this was suggested. Ask again to get an up-to-date suggestion.",
+    "saveFailed": "The recipe could not be saved",
+    "invalid": "The suggested recipe didn't pass the safety checks, so it can't be applied. Try asking for it in another way.",
+    "none": "none",
+    "removed": "removed",
+    "field": {
+      "temperature": "Temperature",
+      "final_weight": "Yield",
+      "stage": "Stage",
+      "order": "Order of stages",
+      "name": "Name",
+      "type": "Control",
+      "curve": "Curve",
+      "exit_triggers": "Ends at",
+      "limits": "Limit"
+    }
+  },
   "profileEdit": {
     "title": "Edit Profile",
     "editProfile": "Edit Profile",

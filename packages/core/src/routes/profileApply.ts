@@ -63,7 +63,7 @@ function variableTypeOf(raw: string): string | null {
 }
 
 /** Strip client-only metadata so the machine accepts the /profile/save body. */
-function cloneProfileForSave(profile: Record<string, unknown>): Record<string, unknown> {
+export function cloneProfileForSave(profile: Record<string, unknown>): Record<string, unknown> {
   const machineProfile: Record<string, unknown> = { ...profile };
   delete machineProfile.change_id;
   delete machineProfile.in_history;

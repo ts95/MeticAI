@@ -8,6 +8,7 @@ import { handleProfileRecommendationRoutes } from "./routes/profiles";
 import { handleApplyRecommendationsRoute } from "./routes/profileApply";
 import { handleRegenerateDescriptionRoute } from "./routes/profileDescription";
 import { handleAnalyzeAndProfileRoute } from "./routes/analyzeAndProfile";
+import { handleRecipeChatRoutes } from "./routes/recipeChat";
 import { handleSystemRoutes } from "./routes/system";
 import { handleHistoryRoutes } from "./routes/history";
 import { handleShotsReadRoutes } from "./routes/shotsRead";
@@ -55,6 +56,9 @@ export async function tryHandle(req: Request, platform: Platform): Promise<Respo
 
   const applyRecommendations = await handleApplyRecommendationsRoute(req, platform);
   if (applyRecommendations) return applyRecommendations;
+
+  const recipeChat = await handleRecipeChatRoutes(req, platform);
+  if (recipeChat) return recipeChat;
 
   const regenerateDescription = await handleRegenerateDescriptionRoute(req, platform);
   if (regenerateDescription) return regenerateDescription;

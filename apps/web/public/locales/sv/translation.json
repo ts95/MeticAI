@@ -1251,6 +1251,37 @@
     "profileJsonDownloaded": "Profil-JSON nedladdad!",
     "runShot": "Kör shot"
   },
+  "recipeChat": {
+    "open": "Chatta om det här receptet",
+    "title": "Receptchatt",
+    "intro": "Beskriv hur det smakade och vad du vill ändra. Assistenten känner till receptet och hur dina senaste shots gick.",
+    "placeholder": "Hur smakade det?",
+    "send": "Skicka",
+    "thinking": "Tänker...",
+    "failed": "Inget svar. Kontrollera anslutningen och försök igen.",
+    "newChat": "Ny chatt",
+    "newChatConfirm": "Ta bort den här konversationen och börja en ny?",
+    "apply": "Tillämpa ändringar",
+    "applied": "Tillämpat på receptet",
+    "undo": "Ångra",
+    "undone": "Ändringen ångrad",
+    "conflict": "Receptet har ändrats sedan förslaget gavs. Fråga igen för att få ett aktuellt förslag.",
+    "saveFailed": "Receptet kunde inte sparas",
+    "invalid": "Det föreslagna receptet klarade inte säkerhetskontrollerna och kan inte tillämpas. Prova att fråga på ett annat sätt.",
+    "none": "ingen",
+    "removed": "borttagen",
+    "field": {
+      "temperature": "Temperatur",
+      "final_weight": "Slutvikt",
+      "stage": "Steg",
+      "order": "Stegens ordning",
+      "name": "Namn",
+      "type": "Styrning",
+      "curve": "Kurva",
+      "exit_triggers": "Slutar vid",
+      "limits": "Gräns"
+    }
+  },
   "profileEdit": {
     "title": "Redigera profil",
     "editProfile": "Redigera profil",

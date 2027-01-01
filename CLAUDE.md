@@ -39,11 +39,13 @@ it from the branch, but it must be treated as seen.
 | The grinder (Settings) and each shot's dial setting go into the prompts for shot analysis, dial-in, new profiles and descriptions | `packages/core/src/logic/grinder.ts`, `routes/annotations.ts`, `apps/web/src/components/ShotGrind.tsx` |
 | AI descriptions are written for profiles that have none, stored, and shown on the profile page | `packages/core/src/routes/profileDescription.ts` |
 | Descriptions have hard word limits per section | `profileDescription.ts`, `packages/core/src/ai/profilePromptFull.ts` |
+| Recipe chat: a conversation about a profile in which the AI can propose a revised recipe. The server lists every difference and saves only on Apply; the conversation stays in the browser | `packages/core/src/routes/recipeChat.ts`, `logic/recipeDiff.ts`, `apps/web/src/components/RecipeChat.tsx` |
 | The auto-sync toggles are stored on the server | `packages/core/src/routes/system.ts` |
 | The iPhone app can show a MeticAI server's pages instead of its own bundle, and gets its app ID, Apple team and server address from a private file | `apps/web/capacitor.config.ts`, `src/lib/serverless.ts`, `ios/identity.xcconfig`, `scripts/ios-setup.sh` |
 | Every machine button works in server mode (continue, abort, preheat, tare, home, purge, brightness, sounds), and so do unsaved profiles | `packages/core/src/routes/machineCommands.ts` |
 | Profile pictures can be uploaded in server mode; generating one answers that the AI can't | `packages/core/src/routes/profilesCrud.ts` |
 | Requests from other websites are refused, because the API has no login | `apps/bun-server/src/crossSite.ts` |
+| Browsers keep only the build's fingerprinted assets; translation files are fetched by a hash of their content, so new texts show up without a version bump | `apps/bun-server/src/static.ts`, `apps/web/vite.config.ts` |
 | Shot times from the server are epoch seconds and are read as such | `apps/web/src/lib/shotTime.ts` |
 
 ## Rules

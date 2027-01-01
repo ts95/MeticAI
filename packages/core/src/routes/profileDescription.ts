@@ -36,7 +36,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Resolve the profile JSON from the machine by id, then by name. */
-async function resolveProfile(
+export async function resolveProfile(
   platform: Platform,
   identifier: string,
 ): Promise<Record<string, unknown> | null> {

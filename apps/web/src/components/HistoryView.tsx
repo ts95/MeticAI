@@ -22,6 +22,7 @@ import {
   CheckCircle,
   SpinnerGap,
   MagicWand,
+  ChatCircle,
   Info,
   Check,
   XCircle,
@@ -43,6 +44,7 @@ import { ImageCropDialog } from '@/components/ImageCropDialog'
 import { ProfileImportDialog } from '@/components/ProfileImportDialog'
 import { ProfileBreakdown, ProfileData } from '@/components/ProfileBreakdown'
 import { MarkdownEditor } from '@/components/MarkdownEditor'
+import { RecipeChat, type Recipe } from '@/components/RecipeChat'
 import { FindSimilarOverlay } from '@/components/FindSimilarOverlay'
 import { ImagePickerGrid, type BatchImage } from '@/components/ImagePickerGrid'
 import { getServerUrl } from '@/lib/config'
@@ -650,6 +652,12 @@ export function ProfileDetailView({ entry, onBack, onRunProfile, onEntryUpdated,
   // AI description regeneration state
   const [isRegeneratingDescription, setIsRegeneratingDescription] = useState(false)
   const [currentReply, setCurrentReply] = useState(entry.reply)
+  const [showRecipeChat, setShowRecipeChat] = useState(false)
+  const recipeChangeRef = useRef(0)
+  useEffect(() => {
+    recipeChangeRef.current = 0
+    return () => { recipeChangeRef.current = -1 } // left the page
+  }, [])
   const [editName, setEditName] = useState(entry.profile_name)
   const [editTemperature, setEditTemperature] = useState<string>(
     entry.profile_json?.temperature?.toString() ?? ''
@@ -1266,6 +1274,34 @@ export function ProfileDetailView({ entry, onBack, onRunProfile, onEntryUpdated,
     }
   }
 
+  /** Show a recipe saved from the chat, and have its description written anew. */
+  const handleRecipeChanged = async (recipe: Recipe) => {
+    invalidateCatalogueCache()
+    if (recipeChangeRef.current === -1) return
+    const updated: HistoryEntry = { ...entry, profile_json: { ...entry.profile_json, ...recipe } }
+    onEntryUpdated?.(updated)
+    setEditingSection(null)
+    const isLatest = ++recipeChangeRef.current
+    setIsRegeneratingDescription(true)
+    try {
+      const response = await fetch(
+        `${await getServerUrl()}/api/profile/${encodeURIComponent(entry.profile_name)}/regenerate-description`,
+        { method: 'POST' },
+      )
+      const data = await response.json()
+      if (!response.ok || typeof data.description !== 'string') throw new Error(data.detail)
+      // Not if the recipe changed again, or the user has left this page.
+      if (isLatest !== recipeChangeRef.current) return
+      onEntryUpdated?.({ ...updated, reply: data.description })
+      invalidateCatalogueCache()
+    } catch (err) {
+      console.error('Failed to regenerate description:', err)
+      if (isLatest === recipeChangeRef.current) toast.error(t('history.aiDescriptionFailed'))
+    } finally {
+      if (isLatest === recipeChangeRef.current) setIsRegeneratingDescription(false)
+    }
+  }
+
   const handleDownload = async () => {
     try {
       setIsDownloading(true)
@@ -1664,6 +1700,25 @@ export function ProfileDetailView({ entry, onBack, onRunProfile, onEntryUpdated,
           </motion.div>
           )
         })()}
+
+        {!isCapturing && aiConfigured && !isServerless() && (
+          <>
+            <Button
+              variant="outline"
+              className="w-full h-10 text-sm font-medium"
+              onClick={() => setShowRecipeChat(true)}
+            >
+              <ChatCircle size={16} className="mr-2" weight="bold" />
+              {t('recipeChat.open')}
+            </Button>
+            <RecipeChat
+              profileName={entry.profile_name}
+              open={showRecipeChat}
+              onOpenChange={setShowRecipeChat}
+              onRecipeChanged={(recipe) => void handleRecipeChanged(recipe)}
+            />
+          </>
+        )}
 
         {/* Personal Notes Section */}
         {!isCapturing && (

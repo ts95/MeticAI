@@ -1251,6 +1251,37 @@
     "profileJsonDownloaded": "¡Perfil JSON descargado!",
     "runShot": "Ejecutar shot"
   },
+  "recipeChat": {
+    "open": "Chatear sobre esta receta",
+    "title": "Chat de la receta",
+    "intro": "Describe a qué sabía y qué te gustaría cambiar. El asistente conoce esta receta y tus últimos shots.",
+    "placeholder": "¿Qué tal sabía?",
+    "send": "Enviar",
+    "thinking": "Pensando...",
+    "failed": "Sin respuesta. Comprueba la conexión e inténtalo de nuevo.",
+    "newChat": "Nuevo chat",
+    "newChatConfirm": "¿Eliminar esta conversación y empezar una nueva?",
+    "apply": "Aplicar cambios",
+    "applied": "Aplicado a la receta",
+    "undo": "Deshacer",
+    "undone": "Cambio deshecho",
+    "conflict": "La receta ha cambiado desde esta sugerencia. Pregunta de nuevo para obtener una sugerencia actualizada.",
+    "saveFailed": "No se pudo guardar la receta",
+    "invalid": "La receta sugerida no superó las comprobaciones de seguridad y no se puede aplicar. Prueba a pedirlo de otra forma.",
+    "none": "ninguno",
+    "removed": "eliminado",
+    "field": {
+      "temperature": "Temperatura",
+      "final_weight": "Peso final",
+      "stage": "Etapa",
+      "order": "Orden de las etapas",
+      "name": "Nombre",
+      "type": "Control",
+      "curve": "Curva",
+      "exit_triggers": "Termina en",
+      "limits": "Límite"
+    }
+  },
   "profileEdit": {
     "title": "Editar Perfil",
     "editProfile": "Editar Perfil",

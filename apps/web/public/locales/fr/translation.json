@@ -1251,6 +1251,37 @@
     "profileJsonDownloaded": "Profil JSON téléchargé !",
     "runShot": "Lancer shot"
   },
+  "recipeChat": {
+    "open": "Discuter de cette recette",
+    "title": "Discussion sur la recette",
+    "intro": "Décrivez le goût obtenu et ce que vous aimeriez changer. L'assistant connaît cette recette et vos derniers shots.",
+    "placeholder": "Quel goût avait-il ?",
+    "send": "Envoyer",
+    "thinking": "Réflexion en cours...",
+    "failed": "Pas de réponse. Vérifiez la connexion et réessayez.",
+    "newChat": "Nouvelle discussion",
+    "newChatConfirm": "Supprimer cette conversation et en commencer une nouvelle ?",
+    "apply": "Appliquer les modifications",
+    "applied": "Appliqué à la recette",
+    "undo": "Annuler",
+    "undone": "Modification annulée",
+    "conflict": "La recette a été modifiée depuis cette suggestion. Redemandez pour obtenir une suggestion à jour.",
+    "saveFailed": "Impossible d'enregistrer la recette",
+    "invalid": "La recette proposée n'a pas passé les contrôles de sécurité et ne peut pas être appliquée. Essayez de formuler votre demande autrement.",
+    "none": "aucun",
+    "removed": "supprimé",
+    "field": {
+      "temperature": "Température",
+      "final_weight": "Poids final",
+      "stage": "Étape",
+      "order": "Ordre des étapes",
+      "name": "Nom",
+      "type": "Contrôle",
+      "curve": "Courbe",
+      "exit_triggers": "Se termine à",
+      "limits": "Limite"
+    }
+  },
   "profileEdit": {
     "title": "Modifier le profil",
     "editProfile": "Modifier le profil",
