@@ -39,6 +39,14 @@ describe("createStaticServer", () => {
     expect(res.headers.get("cache-control")).toContain("immutable");
   });
 
+  test("doesn't let browsers keep files whose name stays the same", async () => {
+    const dir = await fixture();
+    await mkdir(join(dir, "locales", "en"), { recursive: true });
+    await writeFile(join(dir, "locales", "en", "translation.json"), "{}");
+    const res = await createStaticServer(dir)("/locales/en/translation.json");
+    expect(res.headers.get("cache-control")).toBe("no-cache");
+  });
+
   test("falls back to index.html for unknown extensionless routes (SPA)", async () => {
     const serve = createStaticServer(await fixture());
     const res = await serve("/settings/advanced");

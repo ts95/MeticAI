@@ -2,7 +2,7 @@
  * Static file serving for the built frontend (SPA).
  *
  * Serves `frontend/dist` with sensible cache headers: fingerprinted assets are
- * cached immutably, HTML is never cached, and unknown non-asset routes fall
+ * cached immutably, everything else (HTML, translations, icons) is never cached, and unknown non-asset routes fall
  * back to `index.html` so client-side routing works on deep links.
  */
 
@@ -57,8 +57,9 @@ export function createStaticServer(rootDir: string) {
     }
 
     if (existsSync(candidate) && !candidate.endsWith("/")) {
-      const isHtml = candidate.endsWith(".html");
-      return serveFile(candidate, isHtml ? NO_CACHE : IMMUTABLE);
+      // Only the build's own assets get a new name when their content changes.
+      const fingerprinted = candidate.startsWith(join(rootDir, "assets/"));
+      return serveFile(candidate, fingerprinted ? IMMUTABLE : NO_CACHE);
     }
 
     // SPA fallback: unknown routes without a file extension serve index.html.

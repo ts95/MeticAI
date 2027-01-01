@@ -34,7 +34,7 @@ i18n
     },
     backend: {
       loadPath: `${import.meta.env.BASE_URL || '/'}locales/{{lng}}/{{ns}}.json`,
-      queryStringParams: { v: __APP_VERSION__ },
+      queryStringParams: { v: __LOCALES_HASH__ },
     },
     react: {
       useSuspense: false,
