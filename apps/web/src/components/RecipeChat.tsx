@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowUp, SpinnerGap } from '@phosphor-icons/react'
+import { ArrowUp, ImageBroken, ImageSquare, SpinnerGap, X } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { MarkdownText } from '@/components/MarkdownText'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import { getServerUrl } from '@/lib/config'
+import { shrinkImage } from '@/lib/shrinkImage'
 
 export type Recipe = Record<'temperature' | 'final_weight' | 'variables' | 'stages', unknown>
 
@@ -30,10 +31,15 @@ interface Proposal {
 interface Message {
   role: 'user' | 'assistant'
   text: string
+  /** Data URLs; '' for a picture dropped because the browser's storage was full. */
+  images?: string[]
   proposal?: Proposal
   /** The AI proposed a recipe that failed the checks. */
   invalid?: boolean
 }
+
+const MAX_IMAGES = 4 // per message
+const SENT_IMAGES = 8 // the server uses this many, the newest
 
 const storageKey = (profileName: string) => `recipe-chat:${profileName}`
 
@@ -47,12 +53,23 @@ function load(profileName: string): Message[] {
 }
 
 function store(profileName: string, messages: Message[]) {
-  try {
-    if (messages.length) localStorage.setItem(storageKey(profileName), JSON.stringify(messages))
-    else localStorage.removeItem(storageKey(profileName))
-  } catch {
-    // Storage full or unavailable: the chat still works until the page is closed.
+  // Pictures can fill the storage: then the oldest ones are left out of what is stored.
+  const pictures = messages.flatMap((m) => m.images ?? []).filter(Boolean).length
+  for (let kept = pictures; kept >= 0; kept--) {
+    try {
+      if (messages.length) localStorage.setItem(storageKey(profileName), JSON.stringify(newestImages(messages, kept)))
+      else localStorage.removeItem(storageKey(profileName))
+      return
+    } catch {
+      // Try with one picture fewer. Without any, the chat still works until the page is closed.
+    }
   }
+}
+
+/** The messages with only the newest `count` pictures; '' takes the place of the others. */
+function newestImages(messages: Message[], count: number): Message[] {
+  let drop = messages.flatMap((m) => m.images ?? []).filter(Boolean).length - count
+  return messages.map((m) => (m.images ? { ...m, images: m.images.map((url) => (url && drop-- > 0 ? '' : url)) } : m))
 }
 
 class HttpError extends Error {
@@ -71,10 +88,13 @@ export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }:
   const { t } = useTranslation()
   const [messages, setMessages] = useState<Message[]>(() => load(profileName))
   const [draft, setDraft] = useState('')
-  const [pending, setPending] = useState<string | null>(null)
+  const [images, setImages] = useState<string[]>([])
+  const [reading, setReading] = useState(false)
+  const [pending, setPending] = useState<Message | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (open) endRef.current?.scrollIntoView?.({ block: 'end' })
@@ -97,18 +117,37 @@ export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }:
     return data
   }
 
+  const addImages = async (files: File[]) => {
+    const pictures = files.filter((f) => f.type.startsWith('image/'))
+    const room = MAX_IMAGES - images.length
+    if (pictures.length > room) toast.error(t('recipeChat.tooManyImages', { count: MAX_IMAGES }))
+    setReading(true)
+    const read = await Promise.allSettled(pictures.slice(0, room).map(shrinkImage))
+    setReading(false)
+    if (pictures.length < files.length || read.some((r) => r.status === 'rejected')) toast.error(t('recipeChat.imageFailed'))
+    setImages((old) => [...old, ...read.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))].slice(0, MAX_IMAGES))
+  }
+
+  const canSend = (!!draft.trim() || images.length > 0) && !reading && pending === null && !saving
+
   const send = async (suggested?: string) => {
+    if (suggested ? pending !== null || saving : !canSend) return
     const text = suggested ?? draft.trim()
-    if (!text || pending !== null || saving) return
-    const asked: Message[] = [...messages, { role: 'user', text }]
-    if (!suggested) setDraft('')
+    const attached = suggested ? [] : images
+    const message: Message = { role: 'user', text, ...(attached.length && { images: attached }) }
+    const asked: Message[] = [...messages, message]
+    if (!suggested) {
+      setDraft('')
+      setImages([])
+    }
     setError(null)
-    setPending(text)
+    setPending(message)
     try {
       const data = await post('chat', {
-        messages: asked.map((m) => ({
+        messages: newestImages(asked, SENT_IMAGES).map((m) => ({
           role: m.role,
           text: m.text,
+          ...(m.images && { images: m.images }),
           ...(m.proposal && { proposal: { changes: m.proposal.changes, status: m.proposal.status } }),
         })),
       })
@@ -122,6 +161,7 @@ export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }:
       console.error('Recipe chat failed:', err)
       // Give the message back, in front of anything typed since.
       setDraft((typed) => [text, typed].filter(Boolean).join('\n'))
+      setImages((added) => [...attached, ...added].slice(0, MAX_IMAGES))
       setError(err instanceof HttpError ? err.message : t('recipeChat.failed'))
     } finally {
       setPending(null)
@@ -156,7 +196,7 @@ export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }:
 
   const lastProposal = messages.map((m) => !!m.proposal).lastIndexOf(true)
   const lastApplied = messages.map((m) => m.proposal?.status).lastIndexOf('applied')
-  const shown: Message[] = pending === null ? messages : [...messages, { role: 'user', text: pending }]
+  const shown: Message[] = pending === null ? messages : [...messages, pending]
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -187,7 +227,22 @@ export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }:
           {shown.map((message, i) => (
             <div key={i} className={message.role === 'user' ? 'ml-8 flex justify-end' : 'space-y-3'}>
               {message.role === 'user' ? (
-                <p className="rounded-2xl bg-primary/15 px-4 py-2.5 text-sm whitespace-pre-wrap break-words">{message.text}</p>
+                <div className="flex min-w-0 flex-col items-end gap-2">
+                  {!!message.images?.length && (
+                    <div className="flex flex-wrap justify-end gap-2">
+                      {message.images.map((url, j) => url ? (
+                        <img key={j} src={url} alt={t('recipeChat.image', { number: j + 1 })} className="max-h-48 max-w-full rounded-xl" />
+                      ) : (
+                        <span key={j} role="img" aria-label={t('recipeChat.imageGone')} title={t('recipeChat.imageGone')} className="flex size-16 items-center justify-center rounded-xl border text-muted-foreground">
+                          <ImageBroken size={24} />
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {message.text && (
+                    <p className="max-w-full rounded-2xl bg-primary/15 px-4 py-2.5 text-sm whitespace-pre-wrap break-words">{message.text}</p>
+                  )}
+                </div>
               ) : (
                 <>
                   <MarkdownText className="text-sm break-words">{message.text}</MarkdownText>
@@ -243,11 +298,51 @@ export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }:
           <div ref={endRef} />
         </div>
 
+        {(images.length > 0 || reading) && (
+          <div className="flex items-center gap-3 border-t px-3 pt-3">
+            {images.map((url, i) => (
+              <div key={i} className="relative">
+                <img src={url} alt={t('recipeChat.image', { number: i + 1 })} className="size-16 rounded-lg object-cover" />
+                <button
+                  type="button"
+                  aria-label={t('recipeChat.removeImage', { number: i + 1 })}
+                  className="absolute -top-2 -right-2 flex size-7 items-center justify-center rounded-full border bg-background"
+                  onClick={() => setImages((old) => old.filter((_, j) => j !== i))}
+                >
+                  <X size={14} weight="bold" />
+                </button>
+              </div>
+            ))}
+            {reading && <SpinnerGap size={20} className="animate-spin text-muted-foreground" />}
+          </div>
+        )}
         <form
-          className="flex items-end gap-2 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          className={`flex items-end gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${images.length || reading ? '' : 'border-t'}`}
           onSubmit={(e) => { e.preventDefault(); void send() }}
         >
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            data-testid="recipe-chat-images"
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])]
+              e.target.value = '' // so that the same picture can be chosen again
+              void addImages(files)
+            }}
+          />
+          <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0" aria-label={t('recipeChat.addImages')} title={t('recipeChat.addImages')} disabled={reading || images.length >= MAX_IMAGES} onClick={() => fileRef.current?.click()}>
+            <ImageSquare size={22} />
+          </Button>
           <Textarea
+            onPaste={(e) => {
+              const files = [...e.clipboardData.files].filter((f) => f.type.startsWith('image/'))
+              if (!files.length || reading) return
+              e.preventDefault()
+              void addImages(files)
+            }}
             aria-label={t('recipeChat.placeholder')}
             placeholder={t('recipeChat.placeholder')}
             // 16px: iOS zooms in on smaller fields
@@ -263,7 +358,7 @@ export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }:
               }
             }}
           />
-          <Button type="submit" size="icon" className="size-11 shrink-0" aria-label={t('recipeChat.send')} disabled={!draft.trim() || pending !== null || saving}>
+          <Button type="submit" size="icon" className="size-11 shrink-0" aria-label={t('recipeChat.send')} disabled={!canSend}>
             <ArrowUp size={18} weight="bold" />
           </Button>
         </form>

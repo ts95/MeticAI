@@ -33,7 +33,7 @@ const json = (value: unknown) => "```json\n" + JSON.stringify(value) + "\n```";
 
 /** A machine that keeps what is saved to it, and an AI that gives the answers in turn. */
 function setup(answers: string[] = [], history: unknown[] = []) {
-  const state = { profile: copy() as Record<string, unknown>, saves: [] as Record<string, unknown>[], prompts: [] as string[], web: [] as unknown[] };
+  const state = { profile: copy() as Record<string, unknown>, saves: [] as Record<string, unknown>[], prompts: [] as string[], web: [] as unknown[], pictures: [] as unknown[][] };
   const platform: Platform = makeMockPlatform({
     machine: {
       getBaseUrl: () => "http://machine.test",
@@ -55,7 +55,9 @@ function setup(answers: string[] = [], history: unknown[] = []) {
     ai: {
       isConfigured: () => true,
       generateText: async (req) => {
-        state.prompts.push((req.contents as { parts: { text: string }[] }[])[0]!.parts[0]!.text);
+        const { parts } = (req.contents as { parts: { text: string }[] }[])[0]!;
+        state.prompts.push(parts.at(-1)!.text);
+        state.pictures.push(parts.slice(0, -1));
         state.web.push(req.web);
         return { text: answers.shift() ?? "" };
       },
@@ -82,6 +84,39 @@ describe("recipe chat", () => {
     expect(state.prompts[0]).toContain("- Process: Honey");
     expect(state.prompts[0]).toMatch(/Decent or Meticulous Home[\s\S]*Cite every claim/);
     expect(state.web).toEqual([true, undefined]);
+  });
+
+  test("sees the newest pictures, each labelled where it was sent", async () => {
+    const { state, post } = setup(["A washed coffee."]);
+    const picture = (n: number) => `data:image/jpeg;base64,AAA${n}`;
+    const res = await post("chat", { messages: [
+      { role: "user", text: "", images: ["", picture(0), picture(1)] },
+      { role: "assistant", text: "Nice." },
+      { role: "user", text: "And these?", images: [2, 3, 4, 5, 6, 7, 8].map(picture) },
+    ] });
+    expect(res.status).toBe(200);
+    expect(state.pictures[0]).toHaveLength(16);
+    expect(state.pictures[0]!.slice(0, 2)).toEqual([{ text: "Picture 1:" }, { inlineData: { mimeType: "image/jpeg", data: "AAA1" } }]);
+    expect(state.pictures[0]!.at(-1)).toEqual({ inlineData: { mimeType: "image/jpeg", data: "AAA8" } });
+    const gone = '"a picture that is no longer available"';
+    expect(state.prompts[0]!.replace(/\s+/g, "")).toContain(`[${gone},${gone},"Picture1"]`.replace(/ /g, ""));
+    expect(state.prompts[0]).not.toContain("base64");
+  });
+
+  test("the repair pass sees the pictures too", async () => {
+    const { state, post } = setup([json({ ...copy(), stages: [] }), "Never mind."]);
+    await post("chat", { messages: [{ role: "user", text: "", images: ["data:image/png;base64,AAAA"] }] });
+    expect(state.pictures).toHaveLength(2);
+    expect(state.pictures[1]).toEqual(state.pictures[0]);
+    expect(state.pictures[1]).toHaveLength(2);
+  });
+
+  test.each([
+    ["https://example.test/a.jpg"], ["data:image/svg+xml;base64,AAAA"], [7], [`data:image/png;base64,${"A".repeat(3_000_001)}`],
+  ])("refuses a picture that isn't a small enough one", async (image) => {
+    const { state, post } = setup(["No."]);
+    expect((await post("chat", { messages: [{ role: "user", text: "Hi", images: [image] }] })).status).toBe(400);
+    expect(state.prompts).toEqual([]);
   });
 
   test("isn't told about web access where there is none", async () => {

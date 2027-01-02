@@ -5,6 +5,12 @@ import { RecipeChat } from './RecipeChat'
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock('@/lib/config', () => ({ getServerUrl: async () => '' }))
+vi.mock('@/lib/shrinkImage', () => ({
+  shrinkImage: async (f: File) => {
+    if (f.name === 'bad.png') throw new Error('unreadable')
+    return `data:image/jpeg;base64,${f.name}`
+  },
+}))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const recipe = (temperature: number) => ({ temperature, final_weight: 40, variables: [], stages: [] })
@@ -32,6 +38,12 @@ function say(text: string) {
   fireEvent.change(field(), { target: { value: text } })
   fireEvent.click(screen.getByLabelText('recipeChat.send'))
 }
+
+const attach = (...names: string[]) =>
+  fireEvent.change(screen.getByTestId('recipe-chat-images'), {
+    target: { files: names.map((n) => new File(['x'], n, { type: 'image/png' })) },
+  })
+const pictures = () => screen.queryAllByAltText('recipeChat.image').map((i) => i.getAttribute('src'))
 
 beforeEach(() => {
   localStorage.clear()
@@ -98,6 +110,58 @@ describe('RecipeChat', () => {
     await screen.findByText('Usage limit reached')
     expect(field().value).toBe('Too bitter')
     expect(localStorage.length).toBe(0)
+  })
+
+  it('sends pictures, without text too, and again with the next question', async () => {
+    open()
+    attach('a', 'bad.png', 'b')
+    await waitFor(() => expect(pictures()).toHaveLength(2))
+    fireEvent.click(screen.getAllByLabelText('recipeChat.removeImage')[0])
+    answer({ reply: 'A washed coffee.' })
+    fireEvent.click(screen.getByLabelText('recipeChat.send'))
+    await screen.findByText('A washed coffee.')
+    const first = { role: 'user', text: '', images: ['data:image/jpeg;base64,b'] }
+    expect(sent(0).messages).toEqual([first])
+    expect(pictures()).toEqual(first.images)
+    answer({ reply: 'Yes.' })
+    say('Sure?')
+    await screen.findByText('Yes.')
+    expect(sent(1).messages[0]).toEqual(first)
+    expect(sent(1).messages[2]).toEqual({ role: 'user', text: 'Sure?' })
+  })
+
+  it('takes at most four pictures, and gives them back when sending fails', async () => {
+    open()
+    attach('1', '2', '3', '4', '5')
+    await waitFor(() => expect(pictures()).toHaveLength(4))
+    expect(screen.getByLabelText('recipeChat.addImages')).toBeDisabled()
+    answer({ detail: 'Usage limit reached' }, 502)
+    fireEvent.click(screen.getByLabelText('recipeChat.send'))
+    await screen.findByText('Usage limit reached')
+    expect(pictures()).toHaveLength(4)
+    expect(screen.getAllByLabelText('recipeChat.removeImage')).toHaveLength(4)
+  })
+
+  it('drops the oldest pictures from storage when it is full, not the conversation', async () => {
+    const real = localStorage.setItem.bind(localStorage)
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+      if (v.includes('base64,old')) throw new DOMException('full', 'QuotaExceededError')
+      real(k, v)
+    })
+    const view = open()
+    attach('old', 'new')
+    await waitFor(() => expect(pictures()).toHaveLength(2))
+    answer({ reply: 'Seen.' })
+    fireEvent.click(screen.getByLabelText('recipeChat.send'))
+    await screen.findByText('Seen.')
+    expect(pictures()).toHaveLength(2)
+    view.unmount()
+    full.mockRestore()
+
+    open()
+    expect(screen.getByText('Seen.')).toBeInTheDocument()
+    expect(pictures()).toEqual(['data:image/jpeg;base64,new'])
+    expect(screen.getByLabelText('recipeChat.imageGone')).toBeInTheDocument()
   })
 
   it('remembers the conversation until a new chat is started', async () => {
