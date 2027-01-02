@@ -231,9 +231,9 @@ export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }:
                   {!!message.images?.length && (
                     <div className="flex flex-wrap justify-end gap-2">
                       {message.images.map((url, j) => url ? (
-                        <img key={j} src={url} alt={t('recipeChat.image', { number: j + 1 })} className="max-h-48 max-w-full rounded-xl" />
+                        <img key={j} src={url} alt={t('recipeChat.image', { number: j + 1 })} className="max-h-48 max-w-full rounded-[12px]" />
                       ) : (
-                        <span key={j} role="img" aria-label={t('recipeChat.imageGone')} title={t('recipeChat.imageGone')} className="flex size-16 items-center justify-center rounded-xl border text-muted-foreground">
+                        <span key={j} role="img" aria-label={t('recipeChat.imageGone')} title={t('recipeChat.imageGone')} className="flex size-16 items-center justify-center rounded-[12px] border text-muted-foreground">
                           <ImageBroken size={24} />
                         </span>
                       ))}
@@ -302,7 +302,7 @@ export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }:
           <div className="flex items-center gap-3 border-t px-3 pt-3">
             {images.map((url, i) => (
               <div key={i} className="relative">
-                <img src={url} alt={t('recipeChat.image', { number: i + 1 })} className="size-16 rounded-lg object-cover" />
+                <img src={url} alt={t('recipeChat.image', { number: i + 1 })} className="size-16 rounded-[10px] object-cover" />
                 <button
                   type="button"
                   aria-label={t('recipeChat.removeImage', { number: i + 1 })}
