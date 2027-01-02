@@ -1,6 +1,7 @@
 /**
  * PlatformAI through the host's logged-in Claude CLI. A bridge outside the container
- * listens on a Unix socket and runs `claude -p` with no tools.
+ * listens on a Unix socket and runs `claude -p` with no tools,
+ * or with only web search and page reading when a request asks for `web`.
  * The core's routes send Gemini-style `contents`: a string, or one user turn of
  * `{ text } | { inlineData }` parts. No server route passes `config` or several turns, so
  * those are rejected rather than silently ignored.
@@ -39,6 +40,7 @@ export function contentsToBlocks(contents: unknown) {
 export function claudeCliAI(socket: string, model: string): PlatformAI {
   return {
     isConfigured: () => existsSync(socket),
+    canUseWeb: true,
     currentModel: () => model,
     // The model is set on the host, so the picker offers only what is really used.
     listModels: async () => [{ id: model, display_name: model, description: "" }],
@@ -47,7 +49,7 @@ export function claudeCliAI(socket: string, model: string): PlatformAI {
       const res = await fetch("http://claude-bridge/generate", {
         unix: socket,
         method: "POST",
-        body: JSON.stringify({ content: contentsToBlocks(req.contents) }),
+        body: JSON.stringify({ content: contentsToBlocks(req.contents), ...(req.web && { web: true }) }),
         signal: AbortSignal.timeout(600_000),
         timeout: false, // Bun's own 5-minute limit; the signal above is the limit
       } as RequestInit);

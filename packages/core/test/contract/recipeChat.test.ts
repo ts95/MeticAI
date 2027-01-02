@@ -33,7 +33,7 @@ const json = (value: unknown) => "```json\n" + JSON.stringify(value) + "\n```";
 
 /** A machine that keeps what is saved to it, and an AI that gives the answers in turn. */
 function setup(answers: string[] = [], history: unknown[] = []) {
-  const state = { profile: copy() as Record<string, unknown>, saves: [] as Record<string, unknown>[], prompts: [] as string[] };
+  const state = { profile: copy() as Record<string, unknown>, saves: [] as Record<string, unknown>[], prompts: [] as string[], web: [] as unknown[] };
   const platform: Platform = makeMockPlatform({
     machine: {
       getBaseUrl: () => "http://machine.test",
@@ -56,6 +56,7 @@ function setup(answers: string[] = [], history: unknown[] = []) {
       isConfigured: () => true,
       generateText: async (req) => {
         state.prompts.push((req.contents as { parts: { text: string }[] }[])[0]!.parts[0]!.text);
+        state.web.push(req.web);
         return { text: answers.shift() ?? "" };
       },
     },
@@ -72,6 +73,24 @@ function setup(answers: string[] = [], history: unknown[] = []) {
 }
 
 describe("recipe chat", () => {
+  test("searches the web where the host can, knowing the coffee; the repair pass doesn't", async () => {
+    const broken = { ...copy(), stages: [] };
+    const { state, platform, say } = setup([`Try this.\n${json(broken)}`, "Never mind."]);
+    platform.ai.canUseWeb = true;
+    await platform.storage.descriptions.write("Test Roast", "Description: A coffee.\n- Process: Honey");
+    await say();
+    expect(state.prompts[0]).toContain("- Process: Honey");
+    expect(state.prompts[0]).toMatch(/Decent or Meticulous Home[\s\S]*Cite every claim/);
+    expect(state.web).toEqual([true, undefined]);
+  });
+
+  test("isn't told about web access where there is none", async () => {
+    const { state, say } = setup(["How sour?"]);
+    await say();
+    expect(state.prompts[0]).not.toContain("Looking online");
+    expect(state.web).toEqual([undefined]);
+  });
+
   test("answers without a proposal, knowing the recipe, the shots and the notes", async () => {
     const old = { ...copy(), temperature: 90 };
     const { state, platform, say } = setup(["How sour?"], [

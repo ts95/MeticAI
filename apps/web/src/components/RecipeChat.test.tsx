@@ -40,6 +40,18 @@ beforeEach(() => {
 })
 
 describe('RecipeChat', () => {
+  it('offers a search for community profiles in an empty chat, and keeps what was typed', async () => {
+    open()
+    answer({ reply: 'See [a profile](https://example.test/p).' })
+    fireEvent.change(field(), { target: { value: 'half a thought' } })
+    fireEvent.click(screen.getByText('recipeChat.findProfiles'))
+    const link = await screen.findByText('a profile')
+    expect(link).toHaveAttribute('href', 'https://example.test/p')
+    expect(sent(0).messages).toEqual([{ role: 'user', text: 'recipeChat.findProfiles' }])
+    expect(field().value).toBe('half a thought')
+    expect(screen.queryByText('recipeChat.findProfiles', { selector: 'button' })).toBeNull()
+  })
+
   it('applies a proposal only on a tap, then undoes it', async () => {
     const { onRecipeChanged } = open()
     answer({ reply: 'Try it cooler.', proposal: PROPOSAL })

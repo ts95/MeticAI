@@ -118,7 +118,7 @@ export async function handleAnalyzeAndProfileRoute(
     const grinder = await buildGrinderContext(platform, null);
     const systemPrompt =
       buildFullProfilePrompt(authorName, preferences, [], !!image, needsCompactPrompt(platform.ai)) +
-      (grinder ? `\n\n${grinder}\nIn Preparation, give a starting setting on this dial.` : "");
+      (grinder ? `\n\n${grinder}\nIn the Grind line, give the suggested setting on this dial.` : "");
 
     const parts: Array<Record<string, unknown>> = [];
     if (image) {

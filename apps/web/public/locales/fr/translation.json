@@ -1254,10 +1254,11 @@
   "recipeChat": {
     "open": "Discuter de cette recette",
     "title": "Discussion sur la recette",
-    "intro": "Décrivez le goût obtenu et ce que vous aimeriez changer. L'assistant connaît cette recette et vos derniers shots.",
+    "intro": "Décrivez le goût obtenu et ce que vous aimeriez changer. L'assistant connaît cette recette et vos derniers shots. Il peut aussi chercher en ligne des profils créés par d'autres pour des cafés similaires.",
+    "findProfiles": "Trouver des profils de la communauté pour un café comme celui-ci",
     "placeholder": "Quel goût avait-il ?",
     "send": "Envoyer",
-    "thinking": "Réflexion en cours...",
+    "thinking": "Réflexion en cours... La recherche en ligne peut prendre quelques minutes.",
     "failed": "Pas de réponse. Vérifiez la connexion et réessayez.",
     "newChat": "Nouvelle discussion",
     "newChatConfirm": "Supprimer cette conversation et en commencer une nouvelle ?",

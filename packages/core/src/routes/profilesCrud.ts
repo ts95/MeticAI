@@ -35,11 +35,12 @@
  */
 
 import { toBase64 } from "./analyzeAndProfile";
-import { describeMissingProfiles, storedDescription } from "./profileDescription";
+import { describeMissingProfiles, earlierDescriptions, storedDescription } from "./profileDescription";
 import type { Platform } from "../platform";
 import { jsonResponse } from "../http";
 import { detectDecentFormat, convertDecentToMeticulous } from "../logic/decentConverter";
 import { resolveProfileFromSource, ProfileSourceError } from "../logic/profileSource";
+import { keepCoffeeFacts } from "../logic/coffeeFacts";
 import { buildStaticProfileDescription } from "../logic/profileDescription";
 import { generateEstimatedTargetCurves } from "../logic/targetCurves";
 import {
@@ -797,16 +798,20 @@ export async function handleProfilesCrudRoutes(
       if (!saveOk) return jsonResponse({ detail: "Failed to save profile to machine" }, 502);
 
       // Regenerate the static description for the edited profile (best-effort).
+      let description: string | undefined;
       try {
-        const desc = buildStaticProfileDescription(
-          machineProfile as Parameters<typeof buildStaticProfileDescription>[0],
+        description = keepCoffeeFacts(
+          buildStaticProfileDescription(
+            machineProfile as Parameters<typeof buildStaticProfileDescription>[0],
+          ),
+          await earlierDescriptions(platform, fullProfile.name, String(fullProfile.id ?? "")),
         );
-        await platform.storage.descriptions.write(updated.name, desc);
+        await platform.storage.descriptions.write(updated.name, description);
       } catch {
         /* non-critical */
       }
 
-      return jsonResponse({ status: "success", profile: machineProfile });
+      return jsonResponse({ status: "success", profile: machineProfile, description });
     } catch (err) {
       return jsonResponse(
         { detail: err instanceof Error ? err.message : "Failed to edit profile" },

@@ -1254,10 +1254,11 @@
   "recipeChat": {
     "open": "Chatear sobre esta receta",
     "title": "Chat de la receta",
-    "intro": "Describe a qué sabía y qué te gustaría cambiar. El asistente conoce esta receta y tus últimos shots.",
+    "intro": "Describe a qué sabía y qué te gustaría cambiar. El asistente conoce esta receta y tus últimos shots. También puede buscar en internet perfiles que otros han creado para cafés parecidos.",
+    "findProfiles": "Buscar perfiles de la comunidad para un café como este",
     "placeholder": "¿Qué tal sabía?",
     "send": "Enviar",
-    "thinking": "Pensando...",
+    "thinking": "Pensando... Buscar en internet puede tardar unos minutos.",
     "failed": "Sin respuesta. Comprueba la conexión e inténtalo de nuevo.",
     "newChat": "Nuevo chat",
     "newChatConfirm": "¿Eliminar esta conversación y empezar una nueva?",

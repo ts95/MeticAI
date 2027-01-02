@@ -1254,10 +1254,11 @@
   "recipeChat": {
     "open": "Chatta om det här receptet",
     "title": "Receptchatt",
-    "intro": "Beskriv hur det smakade och vad du vill ändra. Assistenten känner till receptet och hur dina senaste shots gick.",
+    "intro": "Beskriv hur det smakade och vad du vill ändra. Assistenten känner till receptet och hur dina senaste shots gick. Den kan också leta på nätet efter profiler som andra har gjort för liknande kaffe.",
+    "findProfiles": "Hitta andras profiler för ett sådant här kaffe",
     "placeholder": "Hur smakade det?",
     "send": "Skicka",
-    "thinking": "Tänker...",
+    "thinking": "Tänker... Att leta på nätet kan ta några minuter.",
     "failed": "Inget svar. Kontrollera anslutningen och försök igen.",
     "newChat": "Ny chatt",
     "newChatConfirm": "Ta bort den här konversationen och börja en ny?",

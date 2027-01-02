@@ -59,8 +59,12 @@ export interface AIConfig {
 export interface PlatformAI {
   /** Whether a usable AI provider is configured (e.g. an API key is present). */
   isConfigured(): boolean;
-  /** Generate text from Gemini-style `contents` (a string prompt is accepted). */
-  generateText(req: { contents: unknown; config?: unknown }): Promise<{ text: string }>;
+  /**
+   * Generate text from Gemini-style `contents` (a string prompt is accepted). `web` lets the model
+   * search and read web pages for this request, on hosts where `canUseWeb` is true.
+   */
+  generateText(req: { contents: unknown; config?: unknown; web?: boolean }): Promise<{ text: string }>;
+  canUseWeb?: boolean;
   /** Optional image generation; absent on hosts/providers without the capability. */
   generateImage?(prompt: string): Promise<Uint8Array>;
   /**

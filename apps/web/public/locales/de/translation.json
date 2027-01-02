@@ -1254,10 +1254,11 @@
   "recipeChat": {
     "open": "Über dieses Rezept chatten",
     "title": "Rezept-Chat",
-    "intro": "Beschreibe, wie es geschmeckt hat und was anders werden soll. Der Assistent kennt dieses Rezept und deine letzten Shots.",
+    "intro": "Beschreibe, wie es geschmeckt hat und was anders werden soll. Der Assistent kennt dieses Rezept und deine letzten Shots. Er kann auch online nach Profilen suchen, die andere für ähnliche Kaffees erstellt haben.",
+    "findProfiles": "Community-Profile für einen Kaffee wie diesen finden",
     "placeholder": "Wie hat es geschmeckt?",
     "send": "Senden",
-    "thinking": "Denkt nach...",
+    "thinking": "Denkt nach... Die Online-Suche kann einige Minuten dauern.",
     "failed": "Keine Antwort. Prüfe die Verbindung und versuche es erneut.",
     "newChat": "Neuer Chat",
     "newChatConfirm": "Diese Unterhaltung löschen und eine neue beginnen?",

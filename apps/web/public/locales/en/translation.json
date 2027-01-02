@@ -1351,10 +1351,11 @@
   "recipeChat": {
     "open": "Chat about this recipe",
     "title": "Recipe chat",
-    "intro": "Describe how it tasted and what you'd like to be different. The assistant knows this recipe and how your recent shots went.",
+    "intro": "Describe how it tasted and what you'd like to be different. The assistant knows this recipe and how your recent shots went. It can also look online for profiles others have made for similar coffees.",
+    "findProfiles": "Find community profiles for a coffee like this",
     "placeholder": "How did it taste?",
     "send": "Send",
-    "thinking": "Thinking...",
+    "thinking": "Thinking... Looking online can take a few minutes.",
     "failed": "No answer. Check the connection and try again.",
     "newChat": "New chat",
     "newChatConfirm": "Delete this conversation and start a new one?",

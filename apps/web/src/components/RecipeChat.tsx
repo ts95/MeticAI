@@ -97,11 +97,11 @@ export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }:
     return data
   }
 
-  const send = async () => {
-    const text = draft.trim()
+  const send = async (suggested?: string) => {
+    const text = suggested ?? draft.trim()
     if (!text || pending !== null || saving) return
     const asked: Message[] = [...messages, { role: 'user', text }]
-    setDraft('')
+    if (!suggested) setDraft('')
     setError(null)
     setPending(text)
     try {
@@ -177,7 +177,12 @@ export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }:
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4" role="log" aria-live="polite">
           {shown.length === 0 && (
-            <p className="text-sm text-muted-foreground">{t('recipeChat.intro')}</p>
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">{t('recipeChat.intro')}</p>
+              <Button variant="outline" size="sm" className="h-auto whitespace-normal py-2 text-left" onClick={() => void send(t('recipeChat.findProfiles'))}>
+                {t('recipeChat.findProfiles')}
+              </Button>
+            </div>
           )}
           {shown.map((message, i) => (
             <div key={i} className={message.role === 'user' ? 'ml-8 flex justify-end' : 'space-y-3'}>

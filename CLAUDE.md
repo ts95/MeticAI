@@ -38,8 +38,8 @@ it from the branch, but it must be treated as seen.
 | AI is Claude, through a CLI logged in on the host, over a Unix socket (`CLAUDE_CLI_SOCKET`, `CLAUDE_MODEL`). Gemini remains only as the fallback when no socket is configured | `apps/bun-server/src/platform/claudeCli.ts`, `node.ts` |
 | The grinder (Settings) and each shot's dial setting go into the prompts for shot analysis, dial-in, new profiles and descriptions | `packages/core/src/logic/grinder.ts`, `routes/annotations.ts`, `apps/web/src/components/ShotGrind.tsx` |
 | AI descriptions are written for profiles that have none, stored, and shown on the profile page | `packages/core/src/routes/profileDescription.ts` |
-| Descriptions have hard word limits per section | `profileDescription.ts`, `packages/core/src/ai/profilePromptFull.ts` |
-| Recipe chat: a conversation about a profile in which the AI can propose a revised recipe. The server lists every difference and saves only on Apply; the conversation stays in the browser | `packages/core/src/routes/recipeChat.ts`, `logic/recipeDiff.ts`, `apps/web/src/components/RecipeChat.tsx` |
+| Descriptions have hard word limits per section, except the coffee facts from the packaging: those are complete, and code carries them over whenever a description is rewritten, because the photo isn't kept. Preparation always suggests a grind setting; Special Notes say what makes the coffee tricky and how the profile handles it | `packages/core/src/logic/coffeeFacts.ts`, `profileDescription.ts`, `packages/core/src/ai/profilePromptFull.ts` |
+| Recipe chat: a conversation about a profile in which the AI can propose a revised recipe. The server lists every difference and saves only on Apply; the conversation stays in the browser. It looks online for community profiles for similar coffees and cites its sources | `packages/core/src/routes/recipeChat.ts`, `logic/recipeDiff.ts`, `apps/web/src/components/RecipeChat.tsx` |
 | The auto-sync toggles are stored on the server | `packages/core/src/routes/system.ts` |
 | The iPhone app can show a MeticAI server's pages instead of its own bundle, and gets its app ID, Apple team and server address from a private file | `apps/web/capacitor.config.ts`, `src/lib/serverless.ts`, `ios/identity.xcconfig`, `scripts/ios-setup.sh` |
 | Every machine button works in server mode (continue, abort, preheat, tare, home, purge, brightness, sounds), and so do unsaved profiles | `packages/core/src/routes/machineCommands.ts` |
@@ -56,7 +56,8 @@ it from the branch, but it must be treated as seen.
 - **When saving a profile to the machine, send all of it, stages included.** The profile list leaves the
   stages out, so read the profile itself first.
 - User-facing strings go through `t()` in all six locales (`apps/web/public/locales/`).
-- The AI has no tools and gets text and images only. Data from the machine or the user is untrusted
+- The AI gets text and images only, and no tools, except that the recipe chat may search and read web pages
+  (`web: true`, `canUseWeb`). Give no other request web access. Data from the machine, the user or the web is untrusted
   prompt text.
 - "Continuity" tools, mentioned in upstream's agent files, don't exist here.
 

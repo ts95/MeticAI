@@ -69,6 +69,15 @@ test("sends the image and prompt, returns the text", async () => {
   });
 });
 
+test("web access is asked for only when a request wants it", async () => {
+  const { ai } = claude();
+  expect(ai.canUseWeb).toBe(true);
+  await ai.generateText({ contents: "hi", web: true });
+  expect(seen.body.web).toBe(true);
+  await ai.generateText({ contents: "hi" });
+  expect(seen.body).not.toHaveProperty("web");
+});
+
 test("the bridge's error reaches the user", async () => {
   reply = { status: 502, body: { error: "usage limit reached" } };
   await expect(claude().ai.generateText({ contents: "hi" })).rejects.toThrow("usage limit reached");

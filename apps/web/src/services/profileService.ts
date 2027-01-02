@@ -102,7 +102,7 @@ export class ProfileService {
       variables?: { key: string; value: number | string }[];
       author?: string;
     }
-  ): Promise<{ status: string; profile: { id: string; name: string; temperature?: number; final_weight?: number; author?: string } }> {
+  ): Promise<{ status: string; profile: { id: string; name: string; temperature?: number; final_weight?: number; author?: string }; description?: string }> {
     const baseUrl = await this.getBaseUrl();
     return await apiFetch(
       `${baseUrl}/api/profile/${encodeURIComponent(profileName)}/edit`,

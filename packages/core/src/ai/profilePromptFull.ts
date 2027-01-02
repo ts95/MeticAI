@@ -6,6 +6,12 @@
  * for full parity in direct/PWA mode.
  */
 
+import {
+  COFFEE_FACTS_FORMAT,
+  COFFEE_FACTS_RULES,
+  GRIND_RULE,
+  SPECIAL_NOTES_FORMAT,
+} from "../logic/coffeeFacts"
 import { validateProfile } from "../logic/profileValidator"
 
 const MAX_VALIDATION_RETRIES = 2
@@ -134,17 +140,20 @@ const OUTPUT_FORMAT = `OUTPUT FORMAT (use this exact format):
 **Profile Created:** [Name]
 
 **Description:** [What makes this profile special - one sentence, max 20 words]
+${COFFEE_FACTS_FORMAT}
 
 **Preparation:**
 - Dose: [X]g
-- Grind: [description]
+- Grind: [suggested setting]
 - Temperature: [X]°C
 - [Another prep step, only if this coffee needs it]
 
-**Why This Works:** [Max 2 short sentences: the one or two choices that matter most]
+**Why This Works:** [Max 2 short sentences: the one or two choices that shape the taste of this shot]
 
-**Special Notes:** [Max 20 words, only what the user must know or do, or 'None']
+**Special Notes:** ${SPECIAL_NOTES_FORMAT}
 
+${COFFEE_FACTS_RULES} Take them from the packaging in the image, if there is one, and from what the user wrote.
+${GRIND_RULE}
 Be terse: the word limits are hard. No generic barista advice, no walking through the stages.
 ---
 
@@ -209,10 +218,11 @@ export function buildCompactProfilePrompt(
     `TASK: ${task}\n\n` +
     `OUTPUT (use this exact format):\n` +
     `**Profile Created:** [Name]\n\n` +
-    `**Description:** [1-2 sentences]\n\n` +
-    `**Preparation:** dose, grind, temperature, and any other prep steps\n\n` +
+    `**Description:** [1-2 sentences]\n${COFFEE_FACTS_FORMAT}\n\n` +
+    `**Preparation:** one line each: dose, grind (suggested setting, required), temperature, other prep steps\n\n` +
     `**Why This Works:** [reasoning]\n\n` +
-    `**Special Notes:** [requirements, or 'None']\n\n` +
+    `**Special Notes:** ${SPECIAL_NOTES_FORMAT}\n\n` +
+    `${COFFEE_FACTS_RULES}\n\n` +
     `Then the complete profile as a fenced \`\`\`json block (include a 'display' object with a markdown 'description' field). Do NOT call tools.\n`
   )
 }

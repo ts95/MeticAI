@@ -820,8 +820,10 @@ export function ProfileDetailView({ entry, onBack, onRunProfile, onEntryUpdated,
         profile_json: updatedProfile ?? entry.profile_json,
       }
 
-      // Regenerate the static description for the updated profile
-      if (updatedProfile) {
+      // The server's text keeps the coffee facts; without one, regenerate the static description
+      if (result.description) {
+        updated.reply = result.description
+      } else if (updatedProfile) {
         try {
           const { buildStaticProfileDescription } = await import('@/lib/staticProfileDescription')
           updated.reply = buildStaticProfileDescription(updatedProfile as Parameters<typeof buildStaticProfileDescription>[0])
