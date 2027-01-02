@@ -119,6 +119,56 @@ describe("recipe chat", () => {
     expect(state.prompts).toEqual([]);
   });
 
+  test("offers only facts the description lacks or has differently, and saves them on request", async () => {
+    const block = "```facts\n- Roaster: Example\n- Process: Washed\n- Altitude: 1900 masl\n- Special Notes: x\n```";
+    const { state, platform, post, say } = setup([`It is washed. Save that?\n${block}`]);
+    const stored = "Description: A coffee.\n- Roaster: Example\n- Process: Honey\n\nPreparation:\n- Dose: 18 g";
+    await platform.storage.descriptions.write("Test Roast", stored);
+    await platform.storage.descriptions.write("p1", "Description: First.\n- Process: Honey");
+    const { body } = await say();
+    expect(body).toMatchObject({ reply: "It is washed. Save that?", proposal: null });
+    expect(body.facts).toEqual([
+      { label: "Process", from: "Honey", to: "Washed" },
+      { label: "Altitude", from: null, to: "1900 masl" },
+    ]);
+    expect(await platform.storage.descriptions.read("Test Roast")).toBe(stored);
+
+    const saved = await post("chat/facts", { facts: body.facts });
+    expect(saved.body.description).toBe(
+      "Description: A coffee.\n- Roaster: Example\n- Process: Washed\n- Altitude: 1900 masl\n\nPreparation:\n- Dose: 18 g",
+    );
+    expect(await platform.storage.descriptions.read("Test Roast")).toBe(saved.body.description);
+    // Rewrites take the facts from the first description.
+    expect(await platform.storage.descriptions.read("p1")).toContain("- Process: Washed");
+    expect(state.saves).toEqual([]);
+  });
+
+  test("offers facts and a recipe together, and tells the AI what was saved", async () => {
+    const { state, post } = setup([`Both.\n\`\`\`facts\n- Process: Washed\n\`\`\`\n${json({ ...copy(), temperature: 91 })}`]);
+    const { body } = await post("chat", { messages: [
+      { role: "user", text: "Hi" },
+      { role: "assistant", text: "Save?", facts: { items: [{ label: "Roaster", from: null, to: "Example" }], status: "saved" } },
+      { role: "user", text: "Cooler" },
+    ] });
+    expect(body).toMatchObject({ reply: "Both.", facts: [{ label: "Process", from: null, to: "Washed" }] });
+    expect(body.proposal.changes).toHaveLength(1);
+    expect(state.prompts[0]!.replace(/\s+/g, "")).toContain('"facts":{"offered":["Roaster:Example"],"status":"saved"}');
+  });
+
+  test("a profile without a description gets one with the facts", async () => {
+    const { post } = setup();
+    const { body } = await post("chat/facts", { facts: [{ label: "Process", to: "Washed" }] });
+    expect(body.description).toMatch(/- Process: Washed[\s\S]*Preparation:/);
+  });
+
+  test.each([
+    [[]], ["x"], [[{ label: "Process" }]], [[{ label: "Preparation", to: "x" }]], [[{ label: "A", to: "x\nPreparation: y" }]], [[{ label: "A:b", to: "x" }]],
+  ])("refuses malformed facts", async (facts) => {
+    const { platform, post } = setup();
+    expect((await post("chat/facts", { facts })).status).toBe(400);
+    expect(await platform.storage.descriptions.read("Test Roast")).toBeNull();
+  });
+
   test("isn't told about web access where there is none", async () => {
     const { state, say } = setup(["How sour?"]);
     await say();

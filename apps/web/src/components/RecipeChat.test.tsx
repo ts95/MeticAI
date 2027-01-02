@@ -27,10 +27,11 @@ const sent = (call: number) => JSON.parse(fetchMock.mock.calls[call][1].body)
 
 function open() {
   const onRecipeChanged = vi.fn()
+  const onDescriptionChanged = vi.fn()
   const view = render(
-    <RecipeChat profileName="Test Roast" open onOpenChange={() => {}} onRecipeChanged={onRecipeChanged} />,
+    <RecipeChat profileName="Test Roast" open onOpenChange={() => {}} onRecipeChanged={onRecipeChanged} onDescriptionChanged={onDescriptionChanged} />,
   )
-  return { ...view, onRecipeChanged }
+  return { ...view, onRecipeChanged, onDescriptionChanged }
 }
 
 const field = () => screen.getByLabelText('recipeChat.placeholder') as HTMLTextAreaElement
@@ -110,6 +111,32 @@ describe('RecipeChat', () => {
     await screen.findByText('Usage limit reached')
     expect(field().value).toBe('Too bitter')
     expect(localStorage.length).toBe(0)
+  })
+
+  it('saves offered facts only on a tap, and says so in the next question', async () => {
+    const { onDescriptionChanged } = open()
+    const items = [{ label: 'Process', from: 'Honey', to: 'Washed' }]
+    answer({ reply: 'It is washed.', facts: items })
+    say('See the bag')
+    await screen.findByText('Washed')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    answer({ detail: 'x' }, 502)
+    fireEvent.click(screen.getByText('recipeChat.saveFacts'))
+    await waitFor(() => expect(screen.getByText('recipeChat.saveFacts')).toBeEnabled())
+    expect(onDescriptionChanged).not.toHaveBeenCalled()
+
+    answer({ description: 'New' })
+    fireEvent.click(screen.getByText('recipeChat.saveFacts'))
+    await screen.findByText('recipeChat.factsSaved')
+    expect(fetchMock.mock.calls[2][0]).toBe('/api/profile/Test%20Roast/chat/facts')
+    expect(sent(2)).toEqual({ facts: items })
+    expect(onDescriptionChanged).toHaveBeenCalledWith('New')
+
+    answer({ reply: 'Good.' })
+    say('And now?')
+    await screen.findByText('Good.')
+    expect(sent(3).messages[1].facts).toEqual({ items, status: 'saved' })
   })
 
   it('sends pictures, without text too, and again with the next question', async () => {

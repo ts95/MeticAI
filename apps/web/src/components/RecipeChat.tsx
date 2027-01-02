@@ -28,12 +28,19 @@ interface Proposal {
   status?: 'applied' | 'undone'
 }
 
+/** Facts about the coffee that the AI offers to save in the description. */
+interface Facts {
+  items: { label: string; from: string | null; to: string }[]
+  status?: 'saved'
+}
+
 interface Message {
   role: 'user' | 'assistant'
   text: string
   /** Data URLs; '' for a picture dropped because the browser's storage was full. */
   images?: string[]
   proposal?: Proposal
+  facts?: Facts
   /** The AI proposed a recipe that failed the checks. */
   invalid?: boolean
 }
@@ -79,11 +86,12 @@ class HttpError extends Error {
 }
 
 /** A conversation with the AI about one recipe. Proposed changes are saved only on a tap. */
-export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }: {
+export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged, onDescriptionChanged }: {
   profileName: string
   open: boolean
   onOpenChange: (open: boolean) => void
   onRecipeChanged: (recipe: Recipe) => void
+  onDescriptionChanged: (description: string) => void
 }) {
   const { t } = useTranslation()
   const [messages, setMessages] = useState<Message[]>(() => load(profileName))
@@ -149,12 +157,14 @@ export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }:
           text: m.text,
           ...(m.images && { images: m.images }),
           ...(m.proposal && { proposal: { changes: m.proposal.changes, status: m.proposal.status } }),
+          ...(m.facts && { facts: m.facts }),
         })),
       })
       update([...asked, {
         role: 'assistant',
         text: data.reply,
         ...(data.proposal && { proposal: data.proposal }),
+        ...(data.facts && { facts: { items: data.facts } }),
         ...(data.invalid && { invalid: true }),
       }])
     } catch (err) {
@@ -183,6 +193,21 @@ export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }:
     } catch (err) {
       console.error('Saving the recipe failed:', err)
       toast.error(t(err instanceof HttpError && err.status === 409 ? 'recipeChat.conflict' : 'recipeChat.saveFailed'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const saveFacts = async (index: number) => {
+    const facts = messages[index].facts!
+    setSaving(true)
+    try {
+      const { description } = await post('chat/facts', { facts: facts.items })
+      update(messages.map((m, i) => (i === index ? { ...m, facts: { ...facts, status: 'saved' } } : m)))
+      onDescriptionChanged(description)
+    } catch (err) {
+      console.error('Saving the facts failed:', err)
+      toast.error(t('recipeChat.factsFailed'))
     } finally {
       setSaving(false)
     }
@@ -247,6 +272,28 @@ export function RecipeChat({ profileName, open, onOpenChange, onRecipeChanged }:
                 <>
                   <MarkdownText className="text-sm break-words">{message.text}</MarkdownText>
                   {message.invalid && <p className="text-sm text-destructive">{t('recipeChat.invalid')}</p>}
+                  {message.facts && (
+                    <div className="space-y-3 rounded-xl border bg-secondary/50 p-4">
+                      <dl className="space-y-2.5 text-sm">
+                        {message.facts.items.map((fact) => (
+                          <div key={fact.label}>
+                            <dt className="text-muted-foreground">{fact.label}</dt>
+                            <dd className="break-words">
+                              {fact.from && <span className="text-muted-foreground">{fact.from}{' → '}</span>}
+                              <span className="font-semibold">{fact.to}</span>
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                      {message.facts.status === 'saved' ? (
+                        <p className="text-sm font-medium">{t('recipeChat.factsSaved')}</p>
+                      ) : (
+                        <Button variant="outline" className="w-full" disabled={saving || pending !== null} onClick={() => void saveFacts(i)}>
+                          {t('recipeChat.saveFacts')}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                   {message.proposal && (
                     <div className="space-y-3 rounded-xl border bg-secondary/50 p-4">
                       <dl className="space-y-2.5 text-sm">

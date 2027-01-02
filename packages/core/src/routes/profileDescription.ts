@@ -27,8 +27,10 @@ import {
   COFFEE_FACTS_RULES,
   GRIND_RULE,
   SPECIAL_NOTES_FORMAT,
+  type CoffeeFact,
   coffeeFacts,
   keepCoffeeFacts,
+  setCoffeeFacts,
 } from "../logic/coffeeFacts";
 import type { Platform } from "../platform";
 import { jsonResponse } from "../http";
@@ -146,7 +148,8 @@ Use concrete numeric values with units (for example 9 bar, 2.0 ml/s, 30 s). Neve
       : []) as ProfileVariable[];
     const description = keepCoffeeFacts(
       resolveDescriptionPlaceholders(stripTagsLine(rawText), profileVars),
-      earlier,
+      // Read again: facts may have been saved from the chat while the AI was writing.
+      await earlierDescriptions(platform, profileName, String(profileJson.id ?? "")),
     );
     await platform.storage.descriptions.write(profileName, description);
     if (aiTags.length) {
@@ -234,6 +237,24 @@ export async function earlierDescriptions(
   if (original && coffeeFacts(original).length) return [original];
   const shown = name ? await platform.storage.descriptions.read(name) : null;
   return [shown, original].filter((d): d is string => typeof d === "string" && d !== "");
+}
+
+/** Save facts about the coffee in a profile's description, over what it says now. Returns the one shown. */
+export async function saveCoffeeFacts(
+  platform: Platform,
+  profile: Record<string, unknown>,
+  facts: CoffeeFact[],
+): Promise<string> {
+  const name = String(profile.name ?? "");
+  const id = String(profile.id ?? "");
+  const { descriptions } = platform.storage;
+  // The one from the profile's creation too: later rewrites take the facts from it.
+  const original = id ? await descriptions.read(id) : null;
+  if (typeof original === "string" && original) await descriptions.write(id, setCoffeeFacts(original, facts));
+  const shown = (await storedDescription(platform, name, id)) ?? buildStaticProfileDescription(profile);
+  const description = setCoffeeFacts(shown, facts);
+  await descriptions.write(name || id, description);
+  return description;
 }
 
 export async function handleRegenerateDescriptionRoute(

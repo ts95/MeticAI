@@ -44,7 +44,7 @@ describe("coffee facts", () => {
 
   test("earlier values win, new ones are added, other sections stay", () => {
     const merged = keepCoffeeFacts(REWRITE, [ORIGINAL]);
-    expect(merged).toContain(`Description: A long shot.\n${FACTS.join("\n")}\n- Process: Washed\n\nPreparation:\n- Dose: 18 g\n- Grind: 1.5\n`);
+    expect(merged).toContain(`Description: A long shot.\n${[...FACTS.slice(0, 2), "- Process: Washed", ...FACTS.slice(2)].join("\n")}\n\nPreparation:\n- Dose: 18 g\n- Grind: 1.5\n`);
     expect(merged).not.toContain("- Roaster: Example\n");
     expect(merged).toContain("Special Notes: None");
   });
@@ -88,6 +88,15 @@ describe("rewriting a description", () => {
     const { description } = await regenerate(p);
     expect(description).toContain(FACTS[0]);
     expect(description).not.toContain("Score");
+  });
+
+  test("keeps facts saved while the AI was writing", async () => {
+    const p = makeMockPlatform({ machine: machine() });
+    p.ai = { isConfigured: () => true, generateText: async () => {
+      await p.storage.descriptions.write("Test Bloom", "Description: Old.\n- Score: 88");
+      return { text: REWRITE };
+    } };
+    expect((await regenerate(p)).description).toContain("- Score: 88");
   });
 
   test("editing and renaming the profile keeps them", async () => {

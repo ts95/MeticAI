@@ -1718,6 +1718,11 @@ export function ProfileDetailView({ entry, onBack, onRunProfile, onEntryUpdated,
               open={showRecipeChat}
               onOpenChange={setShowRecipeChat}
               onRecipeChanged={(recipe) => void handleRecipeChanged(recipe)}
+              onDescriptionChanged={(description) => {
+                setCurrentReply(description)
+                onEntryUpdated?.({ ...entry, reply: description })
+                invalidateCatalogueCache()
+              }}
             />
           </>
         )}

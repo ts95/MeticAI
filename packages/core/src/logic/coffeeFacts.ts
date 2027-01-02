@@ -17,6 +17,8 @@ export const COFFEE_FACTS_FORMAT =
   `- Flavor notes: [all of them]\n` +
   `- [Any other fact stated about the coffee, one line each: harvest, blend shares, score, decaf method, best before, weight, ...]`;
 
+const LABEL_ORDER = [...COFFEE_FACTS_FORMAT.matchAll(/^- (\w[\w ]*): /gm)].map((m) => m[1]!.toLowerCase());
+
 export const COFFEE_FACTS_RULES =
   `The coffee facts are a record of the packaging and have no word limit: keep every detail that is stated, and copy names, numbers and dates exactly. ` +
   `Use each label at most once and exactly as written above. Leave out the line of any fact that isn't stated or can't be read; never guess one.`;
@@ -31,18 +33,30 @@ const DESCRIPTION_SECTION =
   /^([ \t]*\*{0,2}Description:\*{0,2})([\s\S]*?)(?=^[ \t]*\*{0,2}(?:Preparation|Why This Works|Special Notes):|^PROFILE JSON|(?![\s\S]))/im;
 const FACT_LINE = /^[ \t]*[-*•][ \t]+\*{0,2}([^:*\n]{1,40}):\*{0,2}[ \t]*(\S.*)$/;
 
-interface CoffeeFact {
+export interface CoffeeFact {
   label: string;
   value: string;
+}
+
+/** The facts in lines of "- Label: value". */
+export function parseFactLines(lines: string): CoffeeFact[] {
+  return lines.split("\n").flatMap((line) => {
+    const match = FACT_LINE.exec(line);
+    return match ? [{ label: match[1]!.trim(), value: match[2]!.trim() }] : [];
+  });
 }
 
 /** The coffee facts in a description, in order. */
 export function coffeeFacts(description: string | null | undefined): CoffeeFact[] {
   const section = description ? DESCRIPTION_SECTION.exec(description)?.[2] ?? "" : "";
-  return section.split("\n").flatMap((line) => {
-    const match = FACT_LINE.exec(line);
-    return match ? [{ label: match[1]!.trim(), value: match[2]!.trim() }] : [];
-  });
+  return parseFactLines(section);
+}
+
+/** `description` with `facts` added, replacing those it has under the same labels. */
+export function setCoffeeFacts(description: string, facts: CoffeeFact[]): string {
+  return keepCoffeeFacts(description, [
+    `Description:\n${facts.map((f) => `- ${f.label}: ${f.value}`).join("\n")}`,
+  ]);
 }
 
 /**
@@ -61,7 +75,9 @@ export function keepCoffeeFacts(
     }
   }
   if (!facts.size) return description;
-  const lines = [...facts.values()].map((f) => `- ${f.label}: ${f.value}`).join("\n");
+  const rank = ([key]: [string, CoffeeFact]) => (LABEL_ORDER.indexOf(key) + 1 || LABEL_ORDER.length + 1);
+  const ordered = [...facts].sort((a, b) => rank(a) - rank(b)).map(([, fact]) => fact);
+  const lines = ordered.map((f) => `- ${f.label}: ${f.value}`).join("\n");
   if (!DESCRIPTION_SECTION.test(description)) {
     return `Description:\n${lines}\n\n${description}`;
   }
