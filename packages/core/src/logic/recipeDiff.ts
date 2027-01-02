@@ -197,8 +197,9 @@ function problems(recipe: Recipe): Set<string> {
   });
   if (readable) {
     // Once as written, for the rules on variables; once with their values, for the limits.
-    const asWritten = { name: "recipe", stages, variables };
-    const asRun = { name: "recipe", stages: resolvedStages, variables: [] };
+    const { final_weight } = recipe;
+    const asWritten = { name: "recipe", stages, variables, final_weight };
+    const asRun = { name: "recipe", stages: resolvedStages, variables: [], final_weight };
     for (const p of [asWritten, asRun]) for (const e of validateProfile(p).errors) found.add(e);
   }
   return found;

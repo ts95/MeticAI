@@ -13,7 +13,7 @@ const VALID_PROFILE = {
     {
       name: "Infusion",
       type: "pressure",
-      exit_triggers: [{ type: "time", value: 30 }],
+      exit_triggers: [{ type: "time", value: 90 }],
       limits: [{ type: "flow", value: 8 }],
     },
   ],

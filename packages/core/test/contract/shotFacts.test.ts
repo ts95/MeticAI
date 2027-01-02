@@ -13,6 +13,14 @@ describe('classifyTrigger (#423)', () => {
     expect(r.kind).toBe('targeted')
     expect(r.label.toLowerCase()).toContain('timed transition')
   })
+  it('a last stage that runs out of time short of the yield was cut off; otherwise it was not', () => {
+    const last = (weightOnTarget: boolean | null, isTerminalStage = true) =>
+      classifyTrigger('pressure', 'time', 2, { isTerminalStage, weightOnTarget }).kind
+    expect(last(false)).toBe('failsafe')
+    expect(last(true)).toBe('targeted')
+    expect(last(null)).toBe('targeted')
+    expect(last(false, false)).toBe('targeted')
+  })
   it('flow control + pressure trigger is puck resistance', () => {
     expect(classifyTrigger('flow', 'pressure', 2).kind).toBe('targeted')
   })

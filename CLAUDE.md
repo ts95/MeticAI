@@ -46,6 +46,7 @@ it from the branch, but it must be treated as seen.
 | Profile pictures can be uploaded in server mode; generating one answers that the AI can't | `packages/core/src/routes/profilesCrud.ts` |
 | Requests from other websites are refused, because the API has no login | `apps/bun-server/src/crossSite.ts` |
 | Browsers keep only the build's fingerprinted assets; translation files are fetched by a hash of their content, so new texts show up without a version bump | `apps/bun-server/src/static.ts`, `apps/web/vite.config.ts` |
+| A slow shot pushes on to its target yield: the last stage's time limit is only for a choked puck (90 s or more), which the prompts ask for and the validator enforces for new and changed recipes. Shot analysis calls a shot that ran out of time short of its yield cut off, not "targeted" | `packages/core/src/logic/profileValidator.ts`, `shotFacts.ts`, `packages/core/src/ai/profilePromptFull.ts` |
 | Shot times from the server are epoch seconds and are read as such | `apps/web/src/lib/shotTime.ts` |
 
 ## Rules

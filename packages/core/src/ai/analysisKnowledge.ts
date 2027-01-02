@@ -18,7 +18,12 @@ EXIT TRIGGER CLASSIFICATION (critical — do not confuse intent with failure):
   - Failsafe: a backstop fired instead of the real target. Examples: a weight target reached
     off-curve without building intended pressure (puck failure), or a pressure-controlled stage
     exiting on a flow backstop when other triggers exist (caught channeling or choking).
-- A time exit is NOT a failure by itself. A genuine timeout — a timed stage that extracted
+- Exception: if the LAST stage ends on time short of the target weight, the time limit cut the shot off.
+  That is a Failsafe and a shortcoming of the profile. Unless flow had all but stopped (choked puck:
+  coarser grind), recommend a longer limit on that stage (90 s or more) and a pressure that is held up,
+  so that the shot reaches its yield. A slow shot that did reach its yield is useful data: use its
+  duration and pressure to refine the grind and the recipe.
+- Otherwise a time exit is NOT a failure by itself. A genuine timeout — a timed stage that extracted
   almost nothing while another target went unmet — is surfaced separately as a STALL signal.
 - NEVER describe a Targeted exit as a problem. A short stage that hit its weight target is a
   correct, successful outcome — not "early termination".

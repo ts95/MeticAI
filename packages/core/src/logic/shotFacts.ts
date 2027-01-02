@@ -108,6 +108,13 @@ export function classifyTrigger(
     return { kind: 'targeted', label: 'Targeted (yield reached)', reason: 'Weight is the ultimate goal of the shot.' }
   }
   if (triggerType === 'time') {
+    if (isTerminalStage && weightOnTarget === false) {
+      return {
+        kind: 'failsafe',
+        label: 'Failsafe (time limit cut the shot short of its yield)',
+        reason: 'The last stage ran out of time before the target weight. Unless the puck was choked, the profile should have pushed on: raise this time limit and keep the pressure up.',
+      }
+    }
     return totalTriggers === 1
       ? { kind: 'targeted', label: 'Targeted (planned duration)', reason: 'Time is the only trigger, so this is an intentional timed stage.' }
       : {

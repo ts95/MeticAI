@@ -34,6 +34,7 @@ import {
   recipeOf,
   sameRecipe,
 } from "../logic/recipeDiff";
+import { MIN_LAST_STAGE_SECONDS } from "../logic/profileValidator";
 import { computeRichLocalAnalysis, type HistEntry } from "../logic/shotAnalysis";
 import { buildShotFacts } from "../logic/shotFacts";
 import type { Platform, Repo } from "../platform";
@@ -152,8 +153,9 @@ ${platform.ai.canUseWeb ? WEB_RULES : ""}
 When the user asks for a change or agrees to one, explain it in a sentence or two and end with one fenced \`\`\`json block holding the whole revised recipe: {"temperature", "final_weight", "variables", "stages"}. Copy everything you don't change exactly, including stage and variable keys. The app lists the differences itself. Write no JSON in any other case, and never mention JSON or keys in the text.
 Rules for the recipe:
 - Stage type: power, flow or pressure. dynamics: {"points": [[x, y], ...], "over": time|weight|piston_position, "interpolation": linear|curve}; x counts from the start of the stage. Write it in the notation the recipe already uses.
-- exit_triggers: [{"type", "value", "comparison": ">=" or "<=", "relative": true|false}]. Time triggers are relative to the stage. A flow stage can't have a flow trigger, nor a pressure stage a pressure trigger. Every stage needs a time trigger as a backstop. Absolute weight triggers must rise from stage to stage.
+- exit_triggers: [{"type", "value", "comparison": ">=" or "<=", "relative": true|false}]. Time triggers are relative to the stage. A flow stage can't have a flow trigger, nor a pressure stage a pressure trigger. Every stage needs a time trigger as a backstop; the last stage's must be at least ${MIN_LAST_STAGE_SECONDS} s, so that a slow shot still reaches its yield. Absolute weight triggers must rise from stage to stage.
 - limits: a flow stage needs a pressure limit, a pressure stage a flow limit; never a limit of the stage's own type. Pressure is at most 15 bar.
+- If you change the yield, change the last stage's weight trigger with it. If the current recipe could end a slow shot short of its yield (see "Reach the Target Yield" below), include the fix in your next proposal and say so.
 - Values can refer to a variable as "$key". To change such a value, change the variable. Every adjustable variable must be used in a stage. Keys starting with "info_" are notes for the user; update them if your change makes them wrong.
 - Temperature 50 to 100 °C. Yield (final_weight) at most 500 g.
 
@@ -309,8 +311,8 @@ async function chat(req: Request, platform: Platform, id: string): Promise<Respo
       `${prompt}\n\n# Your draft answer\n${first}\n\nThe recipe in it can't be used:\n${result.errors.map((e) => `- ${e}`).join("\n")}\n` +
         "Write the whole answer again with these problems fixed. The user hasn't seen the draft, so don't mention it. You can't look anything up now: keep the draft's links and its list of sources.",
     ));
-    // Keep the draft's text if the second answer can't be read at all.
-    if (second.text) result = second;
+    // Keep the draft's text if the second answer has none.
+    if (second.text || second.revised) result = { ...second, text: second.text || result.text };
   }
   const invalid = result.errors.length > 0;
   if (!result.text && !result.revised && !facts.length) throw new Error("The AI gave no answer");

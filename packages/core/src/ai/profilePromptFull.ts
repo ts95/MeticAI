@@ -12,7 +12,7 @@ import {
   GRIND_RULE,
   SPECIAL_NOTES_FORMAT,
 } from "../logic/coffeeFacts"
-import { validateProfile } from "../logic/profileValidator"
+import { MIN_LAST_STAGE_SECONDS, validateProfile } from "../logic/profileValidator"
 
 const MAX_VALIDATION_RETRIES = 2
 
@@ -105,6 +105,8 @@ const VALIDATION_RULES = `VALIDATION RULES (your profile WILL be rejected if the
 
 10. VARIABLES: Info keys → emoji prefix. Adjustable → no emoji. All adjustable must be used in stages.
 
+11. TARGET YIELD: 'final_weight' (grams) is required. The last stage's time trigger must be at least ${MIN_LAST_STAGE_SECONDS} s, and a weight trigger in it must not be below final_weight.
+
 QUICK REFERENCE — VALID STAGE PATTERNS:
 • Flow stage: limits=[{pressure}], exit_triggers=[{weight, ...}, {time, ...}] ✅
 • Pressure stage: limits=[{flow}], exit_triggers=[{weight, ...}, {time, ...}] ✅
@@ -146,6 +148,7 @@ ${COFFEE_FACTS_FORMAT}
 - Dose: [X]g
 - Grind: [suggested setting]
 - Temperature: [X]°C
+- Yield: [X]g
 - [Another prep step, only if this coffee needs it]
 
 **Why This Works:** [Max 2 short sentences: the one or two choices that shape the taste of this shot]
@@ -165,7 +168,8 @@ PROFILE JSON:
 `
 
 const OEPF_REFERENCE = `OEPF FORMAT SUMMARY:
-Profile JSON structure: {name, author, stages[], variables[], temperature}
+Profile JSON structure: {name, author, stages[], variables[], temperature, final_weight}
+• final_weight: target yield in g (e.g., 40), the same as in the description
 • temperature: number in °C (e.g., 93)
 • Each stage: {name, type, dynamics, limits[], exit_triggers[], exit_type?}
 • dynamics: {points: [[x, y], ...], over: 'time'|'weight'|'piston_position', interpolation: 'linear'|'curve'}
@@ -193,7 +197,9 @@ VALIDATION (profile is rejected if violated):
 - Time exit triggers and all dynamics x-axis values are ALWAYS relative to stage start ("relative": true).
 - interpolation: 'linear' or 'curve' only. dynamics.over: 'time' | 'weight' | 'piston_position'. Stage types: 'power' | 'flow' | 'pressure'. Exit trigger types: 'weight' | 'pressure' | 'flow' | 'time' | 'piston_position' | 'power' | 'user_interaction'; comparison '>=' or '<='. Pressure max 15 bar. Do NOT add a weight exit trigger to the final stage (the machine handles the global weight target).
 
-OEPF JSON: {name, author, temperature (°C number), stages[], variables[]}. Each stage: {name, type, dynamics:{points:[[x,y],...], over, interpolation}, limits:[{type,value}], exit_triggers:[{type,value,comparison,relative?}], exit_type?:'or'|'and'}. Reference variables as {"points":[[0,"$peak_pressure"]]}.
+THE TARGET YIELD COMES FIRST: a slow shot must keep its pressure up and push on to the yield. The last stage's time trigger is only for a choked puck: at least ${MIN_LAST_STAGE_SECONDS} s.
+
+OEPF JSON: {name, author, temperature (°C number), final_weight (target yield in g, required), stages[], variables[]}. Each stage: {name, type, dynamics:{points:[[x,y],...], over, interpolation}, limits:[{type,value}], exit_triggers:[{type,value,comparison,relative?}], exit_type?:'or'|'and'}. Reference variables as {"points":[[0,"$peak_pressure"]]}.
 
 `
 
@@ -263,6 +269,12 @@ export const PROFILING_KNOWLEDGE = `ESPRESSO PROFILING GUIDE:
 - Pre-infusion: 5-10% of yield. Infusion: 60-75%. Taper: 20-30%
 - Multiple exit triggers (primary + time backup) for safety
 - dynamics points x-axis ALWAYS relative to stage start
+
+## Reach the Target Yield (general rule for every profile)
+- A slow shot must push on to its target yield. Keep up the pressure and let it run long rather than end it short: a full yield, with its duration and pressure, shows how to refine the grind and the recipe; a shot that was cut off shows little.
+- The time trigger of the LAST stage is only a safety limit for a choked puck, not a planned duration: at least ${MIN_LAST_STAGE_SECONDS} s, whatever the expected time. Give the last stage no other trigger that could end it before the yield.
+- Don't let pressure fade while the yield is still far off. Let a decline follow weight (dynamics over 'weight') rather than time, so that it keeps pace with a slow shot, and end it at a pressure that still moves water through the puck (about 5 bar or more, unless the style needs less). In a flow stage, set the pressure limit high enough to push through a fine grind (usually 9-10 bar; lower only when this coffee needs it).
+- Earlier stages may end on time: the shot goes on in the next stage.
 
 ## Pre-infusion Saturation Rules (#420) — use NATIVE machine triggers
 The machine only honors native exit trigger types ("weight", "pressure", "flow", "time"). Implement the intent below with those native types — do NOT emit app-only pseudo triggers.
@@ -386,6 +398,11 @@ export async function validateAndRetryProfile(
     }
 
     const result = validateProfile(profileJson)
+    if (!(Number(profileJson.final_weight) > 0)) {
+      // Without it the machine would get a default that has nothing to do with this recipe.
+      result.errors.push("Missing required field: 'final_weight' (the target yield in g)")
+      result.isValid = false
+    }
     if (result.isValid) break
 
     if (attempt < MAX_VALIDATION_RETRIES) {

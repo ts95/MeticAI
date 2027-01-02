@@ -84,6 +84,33 @@ const VALID_COMPARISONS = new Set(['>=', '<='])
 const VALID_DYNAMICS_OVER = new Set(['time', 'weight', 'piston_position'])
 const VALID_INTERPOLATIONS = new Set(['linear', 'curve'])
 
+/** The least time, in seconds, that the last stage must give a slow shot to reach its yield. */
+export const MIN_LAST_STAGE_SECONDS = 90
+
+/** A slow shot should still reach its yield: only a choked puck may end it early. */
+function lastStageProblems(stage: Stage, finalWeight: unknown): string[] {
+  const triggers = (stage.exit_triggers ?? []).filter(t => t && typeof t === 'object')
+  const name = stage.name || 'last stage'
+  const errors: string[] = []
+  const times = triggers.filter(t => t.type === 'time')
+  if (triggers.length > 1 && !times.length) {
+    errors.push(`Stage '${name}': the last stage needs a time trigger of at least ${MIN_LAST_STAGE_SECONDS} s, in case the puck chokes`)
+  }
+  for (const t of times) {
+    if (Number(t.value) < MIN_LAST_STAGE_SECONDS) {
+      errors.push(
+        `Stage '${name}': the last stage's time trigger (${t.value} s) would end a slow shot short of its yield; use at least ${MIN_LAST_STAGE_SECONDS} s`,
+      )
+    }
+  }
+  for (const t of triggers) {
+    if (t.type === 'weight' && t.relative !== true && Number(t.value) < Number(finalWeight)) {
+      errors.push(`Stage '${name}': the last stage's weight trigger (${t.value} g) is below the target yield (${finalWeight} g)`)
+    }
+  }
+  return errors
+}
+
 /**
  * Validate an OEPF profile JSON object.
  *
@@ -98,6 +125,7 @@ const VALID_INTERPOLATIONS = new Set(['linear', 'curve'])
  * 8. Pressure limits (max 15 bar, no negatives)
  * 9. Absolute weight must be strictly increasing
  * 10. Variable naming rules (emoji for info, no emoji for adjustable)
+ * 11. The last stage gives a slow shot the time to reach its yield (ours, not upstream's)
  */
 export function validateProfile(profile: unknown): ValidationResult {
   const errors: string[] = []
@@ -276,6 +304,10 @@ export function validateProfile(profile: unknown): ValidationResult {
       }
     }
   }
+
+  // Rule 11
+  const last = Array.isArray(p.stages) ? p.stages[p.stages.length - 1] : undefined
+  if (last && typeof last === 'object') errors.push(...lastStageProblems(last, p.final_weight))
 
   // Rule 10: Variable naming rules + unused adjustable check
   const variables = p.variables ?? []

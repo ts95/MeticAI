@@ -27,7 +27,7 @@ const validProfile = {
       limits: [{ type: "flow", value: 5 }],
       exit_triggers: [
         { type: "weight", value: 36, comparison: ">=", relative: false },
-        { type: "time", value: 35, comparison: ">=", relative: true },
+        { type: "time", value: 90, comparison: ">=", relative: true },
       ],
     },
   ],
@@ -38,6 +38,28 @@ describe("validateProfile", () => {
     const result = validateProfile(validProfile);
     expect(result.isValid).toBe(true);
     expect(result.errors).toEqual([]);
+  });
+
+  const lastStage = (exit_triggers: unknown[], final_weight?: number) =>
+    validateProfile({
+      ...validProfile, final_weight,
+      stages: [validProfile.stages[0], { ...validProfile.stages[1], exit_triggers }],
+    }).errors;
+  const time = (value: unknown) => ({ type: "time", value, comparison: ">=", relative: true });
+  const weight = (value: number, relative = false) => ({ type: "weight", value, comparison: ">=", relative });
+
+  test("the last stage must give a slow shot time to reach its yield", () => {
+    expect(lastStage([weight(36), time(89)])).toEqual([expect.stringContaining("(89 s) would end a slow shot short")]);
+    expect(lastStage([time(35)])).toHaveLength(1);
+    expect(lastStage([weight(36), { type: "user_interaction" }])).toEqual([expect.stringContaining("needs a time trigger")]);
+    expect(lastStage([weight(36), time(90)])).toEqual([]);
+    expect(lastStage([weight(36), time("$limit")])).toEqual([]);
+  });
+
+  test("the last stage must not stop at a weight below the yield", () => {
+    expect(lastStage([weight(36), time(90)], 40)).toEqual([expect.stringContaining("(36 g) is below the target yield (40 g)")]);
+    expect(lastStage([weight(36), time(90)], 36)).toEqual([]);
+    expect(lastStage([weight(20, true), time(90)], 40)).toEqual([]);
   });
 
   test("rejects missing top-level requirements", () => {

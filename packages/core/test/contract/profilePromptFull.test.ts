@@ -5,6 +5,7 @@ const validProfile = {
   name: "Valid Bloom",
   author: "Ada",
   temperature: 93,
+  final_weight: 40,
   variables: [{ name: "☕ Dose", key: "info_dose", type: "weight", value: 18 }],
   stages: [
     {
@@ -13,8 +14,8 @@ const validProfile = {
       dynamics: { points: [[0, 2], [8, 2]], over: "time", interpolation: "linear" },
       limits: [{ type: "pressure", value: 4 }],
       exit_triggers: [
-        { type: "weight", value: 5, comparison: ">=", relative: false },
-        { type: "time", value: 10, comparison: ">=", relative: true },
+        { type: "weight", value: 40, comparison: ">=", relative: false },
+        { type: "time", value: 90, comparison: ">=", relative: true },
       ],
     },
   ],
@@ -124,6 +125,17 @@ describe("validateAndRetryProfile", () => {
     expect(prompts[0]).toContain("Stage 'Paradox': flow stage cannot have a flow exit trigger (paradox)");
     expect(result.profileJson).toEqual(validProfile);
     expect(result.reply).toContain(JSON.stringify(validProfile, null, 2));
+  });
+
+  test("a missing target yield is asked for, not defaulted", async () => {
+    const { final_weight: _, ...without } = validProfile;
+    const prompts: string[] = [];
+    const result = await validateAndRetryProfile(fencedJson(without), async (prompt) => {
+      prompts.push(prompt);
+      return fencedJson(validProfile);
+    });
+    expect(prompts[0]).toContain("'final_weight' (the target yield in g)");
+    expect(result.profileJson).toEqual(validProfile);
   });
 
   test("caps validation retries", async () => {

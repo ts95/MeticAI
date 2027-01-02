@@ -169,6 +169,19 @@ describe("recipe chat", () => {
     expect(await platform.storage.descriptions.read("Test Roast")).toBeNull();
   });
 
+  test("a recipe that would cut a slow shot short is sent back, unless it already was so", async () => {
+    const withLimit = (value: number, temperature = 93) => {
+      const r = copy();
+      r.stages[1]!.exit_triggers[0]!.value = value;
+      return { ...r, temperature };
+    };
+    const { state, say } = setup([json(withLimit(40)), json(withLimit(90)), json(withLimit(30, 92))]);
+    expect((await say()).body).toMatchObject({ invalid: false, proposal: { changes: [{ field: "exit_triggers" }] } });
+    expect(state.prompts[1]).toContain("(40 s) would end a slow shot short of its yield");
+    expect((await say()).body.proposal.changes).toMatchObject([{ field: "temperature" }]);
+    expect(state.prompts).toHaveLength(3);
+  });
+
   test("isn't told about web access where there is none", async () => {
     const { state, say } = setup(["How sour?"]);
     await say();

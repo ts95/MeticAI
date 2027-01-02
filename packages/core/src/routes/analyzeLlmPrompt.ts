@@ -30,6 +30,7 @@ export interface AnalyzeLlmPromptInput {
  */
 const COMPACT_ANALYSIS_KNOWLEDGE = `Rules:
 - A stage ends when an exit trigger fires. A Targeted exit (weight/time/pressure/flow reached, or a stage with no triggers finishing on its planned dynamics or the global weight target) is CORRECT — never call it "early termination". A Failsafe exit means a backstop fired before the intended target.
+- Exception: a LAST stage that ends on time short of the target weight was cut off by its limit: recommend at least 90 s there and holding the pressure up, unless flow had stopped (choked puck → coarser grind).
 - Stall = a timed stage that gained < 0.5 g (puck choked → coarser grind). Channeling = pressure falls while flow rises (uneven puck → fix distribution, not the profile).
 - Sour = under-extraction (grind finer / raise temp); bitter = over-extraction (grind coarser / lower temp).
 - Only state facts supported by the data below. Do NOT invent pressures, temperatures, weights, or events. Prefer one or two specific, numeric recommendations.`
